@@ -1,0 +1,37 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}{{ _("Students") }}{% endblock %}
+{% block main %}
+<div class="page-head">
+  <div>
+    <h1>{{ _('Applicants') if role == 'applicant' else _('Students') }}</h1>
+    <div class="student-total" style="margin-top:6px"><strong>{{ total_students }}</strong><span>{{ _("students") }}</span><strong>{{ total_applicants }}</strong><span>{{ _("applicants") }}</span></div>
+  </div>
+  <div class="page-actions"><a class="btn" href="{{ url_for('students.add_student') }}">{{ icon('plus', 17) }} {{ _("Add student") }}</a></div>
+</div>
+{% for message in get_flashed_messages() %}<p class="student-message" role="status">{{ message }}</p>{% endfor %}
+<nav class="role-tabs" aria-label="{{ _('Accounts') }}">
+  <a class="btn sm {{ '' if role == 'student' else 'sec' }}" href="{{ url_for('students.student_list') }}">{{ _("Students") }}</a>
+  <a class="btn sm {{ '' if role == 'applicant' else 'sec' }}" href="{{ url_for('students.student_list', role='applicant') }}">{{ _("Applicants") }}</a>
+</nav>
+<form class="student-search" method="get" role="search">
+  {% if role == 'applicant' %}<input type="hidden" name="role" value="applicant">{% endif %}
+  <label class="search-field" style="flex:1;min-width:220px">{{ icon('search', 17) }}<input class="f" name="q" value="{{ search }}" maxlength="120" placeholder="{{ _('Search by name, email or student ID') }}" aria-label="{{ _('Search') }}"></label>
+  <button class="btn sec">{{ _("Search") }}</button>
+  {% if search %}<a class="btn ghost" href="{{ url_for('students.student_list', role=role if role == 'applicant' else None) }}">{{ _("Clear") }}</a>{% endif %}
+</form>
+<div class="student-table">
+  <div class="student-row student-header"><span>{{ _("Student") }}</span><span>{{ _("Uploaded documents") }}</span><span>{{ _("Submitted requests") }}</span></div>
+  {% for student, document_count, request_count in page.items %}
+  <a class="student-row" href="{{ url_for('students.student_detail', student_id=student.id) }}">
+    <span><strong>{{ student.full_name }}{% if not student.is_active %} <span class="tag bad">{{ _("deactivated") }}</span>{% endif %}</strong><small>{{ student.email }}{% if student.faculty %} · {{ tr(student.faculty) }}{% endif %}{% if student.program %} · {{ student.program }}{% endif %}</small></span>
+    <span>{{ document_count }}</span><span>{{ request_count }}</span>
+  </a>
+  {% else %}<p class="empty">{% if search %}{{ _("Nobody matches this search.") }}{% elif role == 'applicant' %}{{ _("No applicant accounts yet.") }}{% else %}{{ _("No student accounts yet.") }}{% endif %}</p>{% endfor %}
+</div>
+<nav class="student-pages" aria-label="{{ _('Student list pages') }}">
+  {% if page.has_prev %}<a class="btn sec sm" href="{{ url_for('students.student_list', page=page.prev_num, q=search, role=role if role == 'applicant' else None) }}">{{ _("Previous") }}</a>{% endif %}
+  <span>{{ _("Page %(page)s of %(pages)s", page=page.page, pages=page.pages or 1) }}</span>
+  {% if page.has_next %}<a class="btn sec sm" href="{{ url_for('students.student_list', page=page.next_num, q=search, role=role if role == 'applicant' else None) }}">{{ _("Next") }}</a>{% endif %}
+</nav>
+{% endblock %}

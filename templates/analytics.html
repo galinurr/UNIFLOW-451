@@ -1,0 +1,61 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}{{ _("Document analytics") }}{% endblock %}
+{% block main %}
+<div class="page-head">
+  <div>
+    <h1>{{ _("Document analytics") }}</h1>
+    <p class="page-sub">{{ _("Statistics include processed documents marked as reviewed and attached to requests with a status update. Department and status are taken from the latest request using each document.") }}</p>
+  </div>
+  <div class="page-actions"><a class="btn sec" href="{{ export_url }}">{{ icon('download', 17) }} {{ _("Export CSV") }}</a></div>
+</div>
+
+<form class="analytics-filters" method="get">
+  <label>{{ _("Processed from") }}<input class="f" type="date" name="from" value="{{ date_from }}"></label>
+  <label>{{ _("Processed through") }}<input class="f" type="date" name="to" value="{{ date_to }}"></label>
+  <button class="btn">{{ _("Apply dates") }}</button>
+  <a class="btn ghost" href="{{ url_for('analytics.dashboard') }}">{{ _("Clear") }}</a>
+</form>
+
+<section class="analytics-kpis" aria-label="{{ _('Summary') }}">
+  <article><span>{{ _("Reviewed processed documents") }}</span><strong>{{ data.total }}</strong></article>
+  <article><span>{{ _("Average processing time") }}</span><strong>{% if data.average_hours is not none %}{{ _("%(hours)s h", hours=data.average_hours) }}{% else %}—{% endif %}</strong></article>
+  <article><span>{{ _("Open request backlog") }}</span><strong>{{ data.backlog|sum(attribute='value') }}</strong></article>
+</section>
+
+{% macro bars(rows, empty_message) %}
+  {% if rows %}
+  <div class="analytics-bars">
+    {% for row in rows %}
+    <div class="analytics-bar-row">
+      <span class="analytics-label" title="{{ tr(row.label) }}">{{ tr(row.label) }}</span>
+      <span class="analytics-track"><span class="analytics-fill" style="width: {{ row.percent }}%"></span></span>
+      <strong>{{ row.value }}</strong>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}<p class="empty">{{ empty_message }}</p>{% endif %}
+{% endmacro %}
+
+<div class="analytics-grid">
+  <section class="analytics-card"><h3>{{ _("Documents by type") }}</h3>{{ bars(data.by_type, _("No reviewed documents in this period.")) }}</section>
+  <section class="analytics-card"><h3>{{ _("Documents by department") }}</h3>{{ bars(data.by_department, _("No department data in this period.")) }}</section>
+  <section class="analytics-card"><h3>{{ _("Documents by request status") }}</h3>{{ bars(data.by_status, _("No updated requests with reviewed documents.")) }}</section>
+  <section class="analytics-card"><h3>{{ _("Processed over time") }}</h3>{{ bars(data.by_period, _("No processed documents in this period.")) }}</section>
+  <section class="analytics-card analytics-card-wide">
+    <h3>{{ _("Current backlog by department") }}</h3>
+    {% if data.backlog %}
+    <div class="analytics-bars">
+      {% for row in data.backlog %}
+      <div class="analytics-bar-row">
+        <span class="analytics-label" title="{{ tr(row.label) }}">{{ tr(row.label) }}</span>
+        <span class="analytics-track"><span class="analytics-fill" style="width: {{ row.percent }}%"></span></span>
+        <strong>{{ row.value }}</strong>
+        <small>{{ _("%(submitted)s submitted · %(in_review)s in review · %(needs_info)s needs information", submitted=row.submitted, in_review=row.in_review, needs_info=row.needs_info) }}</small>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}<p class="empty">{{ _("No open requests.") }}</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

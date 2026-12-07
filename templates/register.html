@@ -1,0 +1,46 @@
+{% extends "auth_base.html" %}
+{% block title %}{{ _("Create account") }}{% endblock %}
+{% block switch %}Already registered? <a href="{{ url_for('auth.login_page') }}">{{ _("Log in") }}</a>{% endblock %}
+{% block auth %}
+    <div class="step-dots" aria-hidden="true"><i></i><i class="off"></i></div>
+    <h1>{{ _("Create your account") }}</h1>
+    <p class="auth-sub">{{ _("For students and future applicants. Your documents are visible only to you.") }}</p>
+
+    <form id="register-form" novalidate>
+      <fieldset class="field role-pick">
+        <span>{{ _("I am") }}</span>
+        <div class="seg">
+          <label><input type="radio" name="role" value="student" checked> {{ _("a student") }}</label>
+          <label><input type="radio" name="role" value="applicant"> {{ _("an applicant") }}</label>
+        </div>
+      </fieldset>
+      <label class="field">
+        <span>{{ _("Full name") }}</span>
+        <input type="text" id="full_name" name="full_name" placeholder="{{ _('Aigerim Sadykova') }}" required maxlength="120" autocomplete="name">
+      </label>
+      <label class="field">
+        <span id="email-label">{{ _("Email") }}</span>
+        <input type="email" id="email" name="email" placeholder="you@example.com" required autocomplete="email">
+        <em class="field-hint" id="email-hint">{{ _("Students and applicants can use any personal email.") }}</em>
+      </label>
+      <div class="form-2">
+        <label class="field">
+          <span>{{ _("Password") }}</span>
+          <input type="password" id="password" name="password" placeholder="{{ _('At least 8 characters') }}" required minlength="8" autocomplete="new-password">
+        </label>
+        <label class="field">
+          <span>{{ _("Confirm password") }}</span>
+          <input type="password" id="confirm" name="confirm" placeholder="{{ _('Repeat password') }}" required minlength="8" autocomplete="new-password">
+        </label>
+      </div>
+
+      <div class="msg" id="msg" role="alert"></div>
+
+      <button type="submit" class="btn auth-btn">{{ _("Create account") }}</button>
+      <p class="fine">{{ _("We’ll send a 6-digit code to this email to confirm it belongs to you.") }}</p>
+    </form>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='auth.js') }}"></script>
+<script>initAuthForm('register-form', '/api/register', {register: true});</script>
+{% endblock %}

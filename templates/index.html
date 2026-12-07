@@ -1,0 +1,48 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}{{ _("My documents") }}{% endblock %}
+{% block main %}
+<div class="page-head">
+  <div>
+    <h1>{{ _("My documents") }}</h1>
+    <p class="page-sub">{{ _("Everything you’ve uploaded. Select a document to check what UniFlow read from it, correct details or get a short summary.") }}</p>
+  </div>
+</div>
+
+<div class="docs-layout" id="docs-layout">
+  <div class="docs-list">
+    <form id="upload-form" enctype="multipart/form-data">
+      <div class="drop" id="drop">
+        <span class="drop-ico">{{ icon('upload', 24) }}</span>
+        <div>
+          <strong id="upload">{{ _("Drop a document here to upload") }}</strong>
+          <span>{{ _("PDF, DOCX or a photo (JPG, PNG) up to %(mb)s MB. Scans and photos are read with Gemini Vision.", mb=max_file_mb) }}</span>
+        </div>
+        <button class="btn" id="pick" type="button">{{ _("Choose file") }}</button>
+        <input type="file" id="file" name="file" accept=".pdf,.docx,.jpg,.jpeg,.png" hidden>
+      </div>
+      <div class="msg" id="msg" role="status" aria-live="polite"></div>
+    </form>
+
+    <div class="tools">
+      <h3>{{ _("Documents") }} <span class="cnt" id="cnt"></span></h3>
+      <label class="search-field">{{ icon('search', 17) }}
+        <input class="f" id="q" type="search" placeholder="{{ _('Search by name or text') }}" aria-label="{{ _('Search documents') }}">
+      </label>
+    </div>
+    <div class="filter-bar" id="filters" aria-label="{{ _('Filter documents') }}">
+      <div class="seg-tabs" role="group" aria-label="{{ _('Status') }}" id="status-filter">
+        <button type="button" class="on" data-status="">{{ _("All") }}</button>
+        <button type="button" data-status="needs">{{ _("Needs review") }}</button>
+        <button type="button" data-status="reviewed">{{ _("Reviewed") }}</button>
+        <button type="button" data-status="failed">{{ _("Unreadable") }}</button>
+      </div>
+      <select class="f" id="type-filter" aria-label="{{ _('Document type') }}"><option value="">{{ _("All document types") }}</option></select>
+    </div>
+    <div class="tbl" id="tbl"></div>
+  </div>
+
+  <div class="detail" id="detail" aria-live="polite"></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='script.js') }}"></script>{% endblock %}

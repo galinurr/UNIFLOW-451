@@ -1,0 +1,53 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}{{ _("Incoming requests") }}{% endblock %}
+{% macro due_badge(info, mine) -%}
+{%- if info -%}<span class="due-badge {% if info.overdue %}over{% elif info.soon %}soon{% endif %}" title="{{ info.text }}">{% if mine %}{{ _("Student:") }} {% endif %}{% if info.overdue %}{{ _("overdue %(date)s", date=info.date_text) }}{% elif info.days_left == 0 %}{{ _("today") }}{% else %}{{ _("%(date)s · %(days)s wd", date=info.date_text, days=info.days_left) }}{% endif %}</span>{%- endif -%}
+{%- endmacro %}
+{% block main %}
+<div class="page-head">
+  <div>
+    <h1>{{ _("Incoming requests") }}</h1>
+    {% if desk %}<p class="page-sub">{% if user.role.value == 'admin' %}{{ _("You see the requests of every office.") }}{% else %}{{ _("Advising Desk: you see the requests of every office to answer students and fix routing. You decide on the Advising Desk's own requests (and those of offices not yet in UniFlow); for the others you can forward or remind the office.") }}{% endif %}</p>
+    {% elif user.department %}<p class="page-sub">{{ _("Requests routed to your office: <b>%(office)s</b>. The most urgent are on top.", office=tr(user.department.name)) }}</p>
+    {% else %}<p class="page-sub">{{ _("You are not assigned to an office yet, so you see no requests. Ask an administrator to add you to your office.") }}</p>{% endif %}
+  </div>
+</div>
+{% for message in get_flashed_messages() %}<p class="msg show info" role="status">{{ message }}</p>{% endfor %}
+
+<div class="inbox-stats">
+  {% for key, title in views.items() if key != 'all' %}
+  <a class="inbox-stat {% if key == view %}on{% endif %} {% if key == 'overdue' and counts[key] %}alert{% endif %}"
+     href="{{ url_for('.inbox', view=key, department=department, q=q) }}">
+    <strong>{{ counts[key] }}</strong><span>{{ tr(title) }}</span></a>
+  {% endfor %}
+</div>
+
+<form class="inbox-filters" role="search">
+  <input type="hidden" name="view" value="{{ view }}">
+  <label class="search-field" style="flex:1;min-width:220px">{{ icon('search', 17) }}<input class="f" type="search" name="q" value="{{ q }}" placeholder="{{ _('Request number, student or form') }}" aria-label="{{ _('Search requests') }}"></label>
+  {% if desk %}<select name="department" class="f" aria-label="{{ _('Office') }}"><option value="">{{ _("All offices") }}</option>
+  {% for d in departments %}<option value="{{ d.code }}" {% if d.code == department %}selected{% endif %}>{{ tr(d.name) }}</option>{% endfor %}</select>{% endif %}
+  <button class="btn">{{ _("Search") }}</button>
+  {% if q or department %}<a class="btn sec" href="{{ url_for('.inbox', view=view) }}">{{ _("Reset") }}</a>{% endif %}
+  <a class="inbox-all {% if view == 'all' %}on{% endif %}" href="{{ url_for('.inbox', view='all', department=department, q=q) }}">{{ _("Show all %(all)s", all=counts['all']) }}</a>
+</form>
+
+<div class="inbox-table">
+  <div class="inbox-row head"><span>{{ _("Request") }}</span><span>{{ _("Student") }}</span><span>{{ _("Office") }}</span><span>{{ _("Status") }}</span><span>{{ _("Deadline") }}</span></div>
+  {% for req, sender, due, reply in rows %}
+  <a class="inbox-row {% if due and due.overdue %}over{% endif %}" href="{{ url_for('.incoming', req_id=req.id) }}">
+    <span class="inbox-main"><b>{{ req.display_number }}</b><small>{{ tr(req.form_title) }}</small></span>
+    <span>{{ sender }}<small>{{ req.submitted_at.strftime('%d.%m.%Y %H:%M') }}</small></span>
+    <span class="muted">{{ tr(req.department.name) if req.department else _('Unassigned') }}{% if req.routing_confidence == 'low' %}<small class="conf low">{{ _("check routing") }}</small>{% endif %}</span>
+    <span><span class="tag status-tag st-{{ req.status.value }}">{{ tr(labels[req.status]) }}</span>{% if req.assignee %}<small class="handler">{{ _('you') if req.assigned_to_id == user.id else req.assignee.full_name }}</small>{% endif %}</span>
+    <span>{{ due_badge(due, False) }}{{ due_badge(reply, True) }}{% if not due and not reply %}<span class="muted">—</span>{% endif %}</span>
+  </a>
+  {% else %}<p class="empty">{% if q %}{{ _("No requests here for “%(q)s”.", q=q) }}{% else %}{{ _("No requests here.") }}{% endif %}</p>{% endfor %}
+</div>
+<div class="pager">
+{% if page.has_prev %}<a class="btn sec sm" href="{{ url_for('.inbox', page=page.prev_num, view=view, status=status, department=department, q=q) }}">{{ _("Previous page") }}</a>{% endif %}
+{% if page.has_next %}<a class="btn sec sm" href="{{ url_for('.inbox', page=page.next_num, view=view, status=status, department=department, q=q) }}">{{ _("Next page") }}</a>{% endif %}
+</div>
+<p class="fine left">{{ _("wd = working days. The office answers within 5 working days (7 for dean's office, admission and exchange forms); while you wait for the student the deadline is theirs.") }}</p>
+{% endblock %}

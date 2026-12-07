@@ -1,0 +1,35 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}{{ _("My History") }}{% endblock %}
+{% block main %}
+<div class="page-head">
+  <div>
+    <h1>{{ _("My History") }}</h1>
+    <p class="page-sub">{{ _("Every request you’ve sent and every document you’ve uploaded, in one timeline. Only you can see it.") }}</p>
+  </div>
+  <div class="page-actions"><a class="btn sec" href="{{ url_for('pages.new_request_page') }}">{{ icon('plus', 17) }} {{ _("New request") }}</a></div>
+</div>
+<div class="history-summary" aria-label="{{ _('History totals') }}">
+  <div class="history-stat"><strong id="history-count-all">—</strong><span>{{ _("Total records") }}</span></div>
+  <div class="history-stat"><strong id="history-count-requests">—</strong><span>{{ _("Requests") }}</span></div>
+  <div class="history-stat"><strong id="history-count-documents">—</strong><span>{{ _("Documents") }}</span></div>
+</div>
+<form id="history-filters" class="history-filters" role="search">
+  <label class="history-control history-search"><span>{{ _("Search") }}</span><input id="history-query" class="f" type="search" maxlength="200" placeholder="{{ _('Request number, form or file name') }}" autocomplete="off"></label>
+  <label class="history-control"><span>{{ _("Show") }}</span><select id="history-kind" class="f">
+    <option value="all">{{ _("All records") }}</option><option value="request">{{ _("Requests") }}</option><option value="document">{{ _("Documents") }}</option>
+  </select></label>
+  <label class="history-control"><span>{{ _("Status") }}</span><select id="history-status" class="f">
+    <option value="">{{ _("Any status") }}</option>
+    <optgroup label="Requests"><option value="submitted">{{ _("Submitted") }}</option><option value="in_review">{{ _("In review") }}</option><option value="needs_info">{{ _("Action required") }}</option><option value="approved">{{ _("Approved") }}</option><option value="rejected">{{ _("Rejected") }}</option><option value="withdrawn">{{ _("Withdrawn") }}</option></optgroup>
+    <optgroup label="Documents"><option value="uploaded">{{ _("Uploaded") }}</option><option value="processed">{{ _("Processed") }}</option><option value="failed">{{ _("Failed") }}</option></optgroup>
+  </select></label>
+  <label class="history-control"><span>{{ _("Order") }}</span><select id="history-sort" class="f"><option value="newest">{{ _("Newest first") }}</option><option value="oldest">{{ _("Oldest first") }}</option></select></label>
+  <button type="reset" class="btn sec history-reset">{{ _("Reset") }}</button>
+</form>
+<div class="history-heading"><h3>{{ _("Records") }} <span id="history-matches" class="muted"></span></h3></div>
+<div id="history-error" class="msg" role="alert" aria-live="polite"></div>
+<div id="history-list" class="history-list" aria-live="polite"><div class="empty">{{ _("Loading your history…") }}</div></div>
+<div id="history-detail" class="detail history-detail" aria-live="polite"></div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='history.js') }}"></script>{% endblock %}

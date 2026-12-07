@@ -1,0 +1,32 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}{{ _("Add student") }}{% endblock %}
+{% block main %}
+<a class="back-link" href="{{ url_for('students.student_list') }}">{{ icon('back', 16) }} {{ _("Students") }}</a>
+<div class="page-head"><div><h1>{{ _("Add student") }}</h1>
+<p class="page-sub">{{ _("The account is created verified, with the faculty and program already filled in, so the student's dean's office requests are routed correctly from the first day. The student chooses their own password at the first login.") }}</p></div></div>
+<section class="panel" style="max-width:720px">
+{% for message in get_flashed_messages() %}<p class="student-message" role="alert">{{ message }}</p>{% endfor %}
+<form method="post" class="student-form">
+  <input type="hidden" name="token" value="{{ session.workflow_token }}">
+  <div class="form-2">
+    <label class="field wide"><span>{{ _("Full name") }}</span><input class="f" name="full_name" maxlength="120" required value="{{ values.full_name }}"></label>
+    <label class="field wide"><span>{{ _("University email") }}</span><input class="f" type="email" name="email" maxlength="254" required value="{{ values.email }}" placeholder="name@{{ student_domain }}"></label>
+    <label class="field wide"><span>{{ _("Faculty") }}</span><select class="f" name="faculty" required>
+      <option value="">{{ _("Choose faculty") }}</option>
+      {% for f in faculties %}<option value="{{ f }}" {% if f == values.faculty %}selected{% endif %}>{{ tr(f) }}</option>{% endfor %}
+    </select></label>
+    <label class="field wide"><span>{{ _("Program (major)") }}</span><input class="f" name="program" maxlength="120" required value="{{ values.program }}" placeholder="{{ _('e.g. Computer Science') }}"></label>
+    <label class="field"><span>{{ _("Student ID") }} <small class="muted">{{ _("optional") }}</small></span><input class="f" name="student_id" inputmode="numeric" maxlength="12" value="{{ values.student_id }}" placeholder="{{ _('e.g. %(id)s', id='220103045') }}"></label>
+    <label class="field"><span>{{ _("Year of study") }} <small class="muted">{{ _("optional") }}</small></span><select class="f" name="year_of_study">
+      <option value="">{{ _("Not set") }}</option>
+      {% for y in range(1, 8) %}<option value="{{ y }}" {% if values.year_of_study == y|string %}selected{% endif %}>{{ _("Year %(y)s", y=y) }}</option>{% endfor %}
+    </select></label>
+    <label class="field"><span>{{ _("Phone") }} <small class="muted">{{ _("optional") }}</small></span><input class="f" type="tel" name="phone" maxlength="30" value="{{ values.phone }}" placeholder="+7 701 123 45 67"></label>
+    <label class="field"><span>{{ _("Initial password") }}</span><input class="f" type="password" name="password" minlength="8" maxlength="256" required autocomplete="new-password"></label>
+  </div>
+  <p class="fine left">{{ _("Share the initial password with the student through a secure channel. Applicants register themselves; once admitted, enrol them from their record.") }}</p>
+  <button class="btn">{{ _("Create student account") }}</button>
+</form>
+</section>
+{% endblock %}

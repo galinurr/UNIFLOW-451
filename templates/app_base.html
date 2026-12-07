@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, logo, role_label with context %}
+{% block body_class %}app-body{% endblock %}
+
+{% macro nav(key, href, label, ico, badge=False) -%}
+<a class="nav-it {% if active == key or (key == 'search' and active == 'forms') %}on{% endif %}" href="{{ href }}" {% if active == key %}aria-current="page"{% endif %}>
+  {{ icon(ico, 19) }}<span>{{ label }}</span>{% if badge %}<small class="badge" id="notif-badge" data-notif-badge hidden></small>{% endif %}
+</a>
+{%- endmacro %}
+
+{% block body %}
+{% set role = user.role.value %}
+{% set student_view = role in ('student', 'applicant') %}
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="{{ _('Main navigation') }}">
+    <div class="sb-top">
+      {{ logo(url_for('pages.dashboard') if student_view else url_for('workflows.inbox'), 36, 'on-dark') }}
+      <button class="sb-close icon-btn" type="button" data-nav-close aria-label="{{ _('Close menu') }}">{{ icon('close', 20) }}</button>
+    </div>
+
+    <nav class="sb-nav">
+      {% if student_view %}
+        {{ nav('dashboard', url_for('pages.dashboard'), _('Dashboard'), 'home') }}
+        <div class="sb-group">{{ _("My paperwork") }}</div>
+        {{ nav('documents', url_for('pages.workspace'), _('My documents'), 'file') }}
+        {{ nav('checklist', url_for('pages.checklist_page'), _('My checklist'), 'checklist') }}
+        {{ nav('requests', url_for('pages.requests_page'), _('My requests'), 'send') }}
+        {{ nav('history', url_for('pages.history_page'), _('History'), 'history') }}
+        <div class="sb-group">{{ _("University") }}</div>
+        {{ nav('search', url_for('pages.search_page'), _('Search & forms'), 'search') }}
+        <div class="sb-group">{{ _("Account") }}</div>
+        {{ nav('notifications', url_for('pages.notifications_page'), _('Notifications'), 'bell', True) }}
+        {{ nav('profile', url_for('pages.profile'), _('Profile settings'), 'user') }}
+      {% else %}
+        <div class="sb-group">{{ _("Office work") }}</div>
+        {{ nav('inbox', url_for('workflows.inbox'), _('Incoming requests'), 'inbox') }}
+        {% if role == 'staff' and user.department and user.department.code == 'DESK' %}
+        {{ nav('directory', url_for('support.directory'), _('Student lookup'), 'users') }}
+        {% endif %}
+        {{ nav('search', url_for('pages.search_page'), _('Search & forms'), 'search') }}
+        {% if role == 'admin' %}
+        <div class="sb-group">{{ _("Administration") }}</div>
+        {{ nav('workflows', url_for('workflows.workflows'), _('Document workflows'), 'route') }}
+        {{ nav('analytics', url_for('analytics.dashboard'), _('Analytics'), 'chart') }}
+        {{ nav('students', url_for('students.student_list'), _('Students & applicants'), 'users') }}
+        {{ nav('staff', url_for('staff.staff_list'), _('Team'), 'badge') }}
+        {% endif %}
+        <div class="sb-group">{{ _("Account") }}</div>
+        {{ nav('notifications', url_for('pages.notifications_page'), _('Notifications'), 'bell', True) }}
+        {{ nav('profile', url_for('pages.profile'), _('My profile'), 'user') }}
+      {% endif %}
+    </nav>
+
+    <div class="sb-foot">
+      {% if student_view %}
+      <a class="nav-it quiet" href="{{ url_for('pages.welcome') }}">{{ icon('compass', 19) }}<span>{{ _("Getting started") }}</span></a>
+      {% endif %}
+      <button class="nav-it quiet" type="button" data-logout>{{ icon('logout', 19) }}<span>{{ _("Log out") }}</span></button>
+    </div>
+  </aside>
+  <div class="sb-scrim" data-nav-close hidden></div>
+
+  <div class="shell-main">
+    <header class="topbar">
+      <button class="icon-btn nav-toggle" type="button" data-nav-open aria-controls="sidebar" aria-expanded="false" aria-label="{{ _('Open menu') }}">{{ icon('menu', 22) }}</button>
+      {% block topbar_search %}
+      <form class="top-search" action="{{ url_for('pages.search_page') }}" method="get" role="search">
+        {{ icon('search', 18) }}
+        <input type="search" name="q" maxlength="500" placeholder="{{ _('Search forms, rules and your documents') }}" aria-label="{{ _('Search forms, rules and your documents') }}">
+      </form>
+      {% endblock %}
+      <div class="top-right">
+        {% include "_lang.html" %}
+        <a class="icon-btn bell" href="{{ url_for('pages.notifications_page') }}" aria-label="{{ _('Notifications') }}">
+          {{ icon('bell', 20) }}<span class="dot" data-notif-badge hidden></span>
+        </a>
+        <a class="who" href="{{ url_for('pages.profile') }}">
+          <span class="avatar">{{ user.full_name[:1] | upper }}</span>
+          <span class="who-text"><span class="who-name">{{ user.full_name }}</span><small>{{ role_label(user) }}{% if role == 'staff' and user.department %} · {{ tr(user.department.name) }}{% endif %}</small></span>
+        </a>
+      </div>
+    </header>
+
+    <main class="main" id="main">
+      {% block main %}{% endblock %}
+    </main>
+  </div>
+</div>
+<script>
+// Mobile navigation drawer
+(function () {
+  var body = document.body, scrim = document.querySelector('.sb-scrim'), toggle = document.querySelector('[data-nav-open]');
+  function set(open) {
+    body.classList.toggle('nav-open', open);
+    scrim.hidden = !open;
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  toggle.addEventListener('click', function () { set(true); });
+  document.querySelectorAll('[data-nav-close]').forEach(function (b) { b.addEventListener('click', function () { set(false); }); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && body.classList.contains('nav-open')) set(false); });
+})();
+// US10: unread notifications — badge in the sidebar, dot on the bell
+(function () {
+  var marks = document.querySelectorAll('[data-notif-badge]');
+  function refresh() {
+    fetch('/api/notifications/unread-count', { headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d) return;
+        marks.forEach(function (m) {
+          if (m.classList.contains('badge')) m.textContent = d.unread > 9 ? '9+' : String(d.unread);
+          m.hidden = !d.unread;
+        });
+      }).catch(function () {});
+  }
+  window.uniflowRefreshBadge = refresh;
+  refresh();
+  setInterval(refresh, 30000);
+})();
+</script>
+{% endblock %}

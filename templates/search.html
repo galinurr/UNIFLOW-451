@@ -1,0 +1,65 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}{{ _("Search &amp; forms") }}{% endblock %}
+{% block topbar_search %}<div class="top-search" aria-hidden="true"></div>{% endblock %}
+{% block main %}
+<div class="page-head">
+  <div>
+    <h1>{{ _("Search &amp; forms") }}</h1>
+    <p class="page-sub">{{ _("Smart search: describe what you need in your own words — English, Russian or Kazakh. You don’t need the official terms. Or <a class=\"linkbtn\" href=\"#catalog\">browse all forms</a> by category.") }}</p>
+  </div>
+</div>
+
+<section class="sx-hero" aria-label="{{ _('Search') }}">
+  <form id="sx-form" class="sx-box" role="search" novalidate>
+    <span class="sx-ico">{{ icon('search', 20) }}</span>
+    <input id="sx-q" class="sx-input" type="search" maxlength="500" autocomplete="off" spellcheck="false"
+           placeholder="{{ _('e.g. how do I extend my study deadline') }}" aria-label="{{ _('Describe what you are looking for') }}"
+           aria-describedby="sx-error">
+    <button type="button" class="sx-clear" id="sx-clear" aria-label="{{ _('Clear the search') }}" hidden>{{ icon('close', 15) }}</button>
+    <button class="btn" type="submit" id="sx-go">{{ _("Search") }}</button>
+  </form>
+  <div class="sx-error" id="sx-error" role="alert" hidden></div>
+  <div class="sx-examples" id="sx-examples" aria-label="{{ _('Examples') }}">
+    <span class="sx-ex-label">{{ _("Try:") }}</span>
+    <button type="button" class="chip">{{ _("how do I extend my study deadline") }}</button>
+    <button type="button" class="chip">{{ _("I lost my student card") }}</button>
+    <button type="button" class="chip">{{ _("can I pay tuition in parts") }}</button>
+    <button type="button" class="chip">справка для военкомата</button>
+    <button type="button" class="chip">жатақханаға орналасу</button>
+  </div>
+  <p class="sx-keys">{{ _("Press <kbd>/</kbd> to jump to search, <kbd>Enter</kbd> to run it.") }}</p>
+</section>
+
+<div id="sx-bar" class="sx-bar" hidden>
+  <div class="sx-tabs" id="sx-tabs" role="tablist" aria-label="{{ _('Result types') }}">
+    <button type="button" role="tab" class="sx-tab on" data-type="all" aria-selected="true">{{ _("All") }} <b>0</b></button>
+    <button type="button" role="tab" class="sx-tab" data-type="regulation" aria-selected="false">{{ _("Regulations") }} <b>0</b></button>
+    <button type="button" role="tab" class="sx-tab" data-type="form" aria-selected="false">{{ _("Forms") }} <b>0</b></button>
+    <button type="button" role="tab" class="sx-tab" data-type="document" aria-selected="false">{{ _("My documents") }} <b>0</b></button>
+  </div>
+  <div class="sx-understood" id="sx-understood" hidden></div>
+</div>
+
+<div class="sx-status" id="sx-status" role="status" aria-live="polite"></div>
+<div class="sx-results" id="sx-results"></div>
+
+<section class="sx-intro" id="sx-intro">
+  <div class="sx-feat"><h4>{{ _("It understands meaning") }}</h4>
+    <p>{{ _("“Extend a deadline” finds academic leave, retakes and payment plans, even though those pages never use the word “extend”.") }}</p></div>
+  <div class="sx-feat"><h4>{{ _("Three languages") }}</h4>
+    <p>{{ _("Write in English, Russian or Kazakh, or mix them. Word endings and typos are fine.") }}</p></div>
+  <div class="sx-feat"><h4>{{ _("Your documents stay yours") }}</h4>
+    <p>{{ _("Regulations and forms are searched together with <em>your</em> uploads — nobody else’s.") }}</p></div>
+</section>
+
+<section class="catalog" id="catalog" aria-labelledby="catalog-title">
+  <div class="tools"><h3 id="catalog-title">{{ _("All university forms") }}</h3>
+    <span class="muted small">{{ _("Templates are pre-filled from your profile") }}</span></div>
+  <div class="chips" id="cats" aria-label="{{ _('Categories') }}"></div>
+  <div class="form-list" id="results"><div class="empty">{{ _("Loading forms…") }}</div></div>
+</section>
+<p class="fine left">{{ _("Regulations and forms are sample data prepared for the demo — check the current version with the office.") }}</p>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='search.js') }}"></script>
+<script src="{{ url_for('static', filename='forms.js') }}"></script>{% endblock %}

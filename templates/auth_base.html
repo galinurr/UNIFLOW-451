@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, logo with context %}
+{% from "_art.html" import document_art %}
+{% block body_class %}auth-body{% endblock %}
+{% block body %}
+<div class="auth">
+  <aside class="auth-side">
+    {{ logo(url_for('pages.landing'), 36, 'on-dark') }}
+    {{ document_art('auth-art') }}
+    <h2>{{ _("Your university paperwork, finally in one place.") }}</h2>
+    <p>{{ _("UniFlow reads your certificates and applications, points out what’s missing and sends requests to the right university office.") }}</p>
+    <ul>
+      <li>{{ icon('check', 18) }} {{ _("Russian, Kazakh and English documents") }}</li>
+      <li>{{ icon('check', 18) }} {{ _("Forms pre-filled from your profile") }}</li>
+      <li>{{ icon('check', 18) }} {{ _("Your files are visible only to you") }}</li>
+    </ul>
+  </aside>
+  <main class="auth-main">
+    <div class="auth-top">
+      {{ logo(url_for('pages.landing'), 32) }}
+      {% include "_lang.html" %}
+      <span class="switch">{% block switch %}{% endblock %}</span>
+    </div>
+    <div class="auth-card">
+      {% block auth %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% endblock %}

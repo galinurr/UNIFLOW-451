@@ -1,0 +1,40 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}{{ person.full_name }}{% endblock %}
+{% block main %}
+<a class="back-link" href="{{ url_for('support.directory') }}">{{ icon('back', 16) }} {{ _("Student lookup") }}</a>
+<div class="page-head">
+  <div style="display:flex;gap:16px;align-items:center">
+    <span class="avatar xl">{{ person.full_name[:1] | upper }}</span>
+    <div><h1>{{ person.full_name }}</h1>
+      <p class="page-sub" style="margin-top:2px">{{ person.email }} · {{ _('Applicant') if person.role.value == 'applicant' else _('Student') }}{% if not person.is_active %} · <b>{{ _("deactivated") }}</b>{% endif %}</p></div>
+  </div>
+  {% if user.role.value == 'admin' and person.role.value in ('student', 'applicant') %}
+  <div class="page-actions"><a class="btn sec" href="{{ url_for('students.student_detail', student_id=person.id) }}">{{ _("Full record") }}</a></div>{% endif %}
+</div>
+
+<section class="ic-card" style="max-width:760px">
+  <h3>{{ _("What the desk can see") }}</h3>
+  <dl class="ic-facts">
+    <div><dt>{{ _("Student ID") }}</dt><dd>{{ person.student_id or '—' }}</dd></div>
+    <div><dt>{{ _("Faculty") }}</dt><dd>{{ tr(person.faculty) if person.faculty else '—' }}</dd></div>
+    <div><dt>{{ _("Program") }}</dt><dd>{{ person.program or '—' }}{% if person.year_of_study %}, {{ _("year %(year)s", year=person.year_of_study) }}{% endif %}</dd></div>
+    <div><dt>{{ _("Profile") }}</dt><dd>{{ _('complete') if person.profile_complete else _('incomplete — dean’s office forms go to the Advising Desk') }}</dd></div>
+  </dl>
+  <p class="hint">{{ _("Uploaded documents, phone number and the files of a request are seen only by the office handling the request.") }}</p>
+</section>
+
+<h2 class="section-title" style="margin-top:22px">{{ _("Requests") }} <small class="muted">{{ rows|length }}</small></h2>
+<div class="inbox-table">
+  <div class="inbox-row head"><span>{{ _("Request") }}</span><span>{{ _("Office") }}</span><span>{{ _("Handled by") }}</span><span>{{ _("Status") }}</span><span>{{ _("Deadline") }}</span></div>
+  {% for req, due, reply in rows %}
+  <a class="inbox-row {% if due and due.overdue %}over{% endif %}" href="{{ url_for('workflows.incoming', req_id=req.id) }}">
+    <span class="inbox-main"><b>{{ req.display_number }}</b><small>{{ tr(req.form_title) }}</small></span>
+    <span class="muted">{{ tr(req.department.name) if req.department else _('Unassigned') }}</span>
+    <span>{{ req.assignee.full_name if req.assignee else '—' }}</span>
+    <span><span class="tag status-tag st-{{ req.status.value }}">{{ tr(labels[req.status]) }}</span></span>
+    <span>{% if due %}<span class="due-badge {% if due.overdue %}over{% elif due.soon %}soon{% endif %}">{{ due.text }}</span>{% elif reply %}<span class="due-badge">{{ _("Student answers by %(date_text)s", date_text=reply.date_text) }}</span>{% else %}<span class="muted">—</span>{% endif %}</span>
+  </a>
+  {% else %}<p class="empty">{{ _("No requests yet.") }}</p>{% endfor %}
+</div>
+{% endblock %}

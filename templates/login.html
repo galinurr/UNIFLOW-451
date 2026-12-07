@@ -1,0 +1,28 @@
+{% extends "auth_base.html" %}
+{% block title %}{{ _("Log in") }}{% endblock %}
+{% block switch %}New to UniFlow? <a href="{{ url_for('auth.register_page') }}">{{ _("Create an account") }}</a>{% endblock %}
+{% block auth %}
+    <h1>{{ _("Log in") }}</h1>
+    <p class="auth-sub">{{ _("Welcome back. Use the email you registered with.") }}</p>
+
+    <form id="login-form" novalidate>
+      <label class="field">
+        <span>{{ _("Email") }}</span>
+        <input type="email" id="email" name="email" placeholder="you@example.com" required autocomplete="email">
+      </label>
+      <label class="field">
+        <span>{{ _("Password") }}</span>
+        <input type="password" id="password" name="password" placeholder="{{ _('Your password') }}" required autocomplete="current-password">
+      </label>
+
+      <div class="msg" id="msg" role="alert"></div>
+
+      <button type="submit" class="btn auth-btn">{{ _("Log in") }}</button>
+    </form>
+
+    <p class="auth-switch">{{ _("Don’t have an account? <a href=\"%(url)s\">Create one</a>", url=url_for('auth.register_page')) }}</p>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='auth.js') }}"></script>
+<script>initAuthForm('login-form', '/api/login');</script>
+{% endblock %}

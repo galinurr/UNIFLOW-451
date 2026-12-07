@@ -1,0 +1,114 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, role_label, completion_fields with context %}
+{% block title %}{{ _("Profile settings") }}{% endblock %}
+{% block main %}
+{% set applicant = user.role.value == 'applicant' %}
+<div class="page-head">
+  <div>
+    <h1>{{ _("Profile settings") }}</h1>
+    <p class="page-sub">{{ _("UniFlow fills your form templates with these details and uses your name to check that documents in your <a class=\"linkbtn\" href=\"%(url)s\">checklist</a> are yours.", url=url_for('pages.checklist_page')) }}</p>
+  </div>
+</div>
+{% if user.must_change_password %}
+<p class="msg show warn" role="alert">{{ icon('lock', 16) }} {{ _("<b>Choose your own password.</b> Your account was created by the university administrator with a temporary password. Change it under <a class=\"linkbtn\" href=\"#pw-form\">Security</a>; after that UniFlow opens as usual.") }}</p>
+{% endif %}
+
+<div class="profile-grid">
+  <div class="settings">
+    <form class="panel" id="name-form" novalidate>
+      <div class="settings-bar">
+        <h2>{{ _("Your details") }}</h2>
+        <button class="btn sec sm" type="button" id="edit-btn">{{ _("Edit profile") }}</button>
+      </div>
+      <div class="msg show {{ 'ok' if user.profile_complete else 'warn' }}" id="profile-state">
+        {{ _('Profile complete — your forms are pre-filled.') if user.profile_complete else _('Complete your profile so forms come pre-filled.') }}</div>
+
+      <div class="set-sec" style="margin-top:22px">
+        <header><h3>{{ _("Personal information") }}</h3><p>{{ _("Use your name exactly as it appears in your ID.") }}</p></header>
+        <div>
+          <div class="photo-row">
+            <span class="avatar xl" id="p-avatar" aria-hidden="true">{{ user.full_name[:1] | upper }}</span>
+            <p>{{ _("Your initial is used as your profile picture across UniFlow.") }}</p>
+          </div>
+          <div class="form-2">
+            <label class="field wide"><span>{{ _("Full name") }}</span>
+              <input class="f" type="text" id="full_name" maxlength="120" value="{{ user.full_name }}" required autocomplete="name" disabled></label>
+            <label class="field"><span>{{ _("Email") }}</span>
+              <input class="f locked" type="email" value="{{ user.email }}" disabled title="{{ _('Your sign-in email can’t be changed') }}"></label>
+            <label class="field"><span>{{ _("Phone number") }}</span>
+              <input class="f" type="tel" id="phone" maxlength="30" placeholder="+7 701 123 45 67" value="{{ user.phone or '' }}" autocomplete="tel" disabled></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="set-sec">
+        <header><h3>{{ _("Academic information") }}</h3><p>{% if applicant %}{{ _("Fill these in after admission.") }}{% else %}{{ _("Printed on certificates and applications you request.") }}{% endif %}</p></header>
+        <div class="form-2">
+          <label class="field"><span>{{ _("Student ID (after admission)") if applicant else _("Student ID") }}</span>
+            <input class="f" type="text" id="student_id" inputmode="numeric" maxlength="12" placeholder="{{ _('e.g. %(id)s', id='220103045') }}" value="{{ user.student_id or '' }}" disabled></label>
+          <label class="field"><span>{{ _("Year of study") }}</span>
+            <select class="f" id="year_of_study" data-choose="{{ _('Choose year') }}" disabled>
+              <option value="">{{ _("Not set") }}</option>
+              {% for y in range(1, 8) %}<option value="{{ y }}" {{ 'selected' if user.year_of_study == y }}>{{ _("Year %(y)s", y=y) }}</option>{% endfor %}
+            </select></label>
+          <label class="field wide"><span>{{ _("Faculty") }}</span>
+            {#- the value is the faculty's own name (dean's office routing compares it), the label is translated -#}
+            <select class="f" id="faculty" data-choose="{{ _('Choose faculty') }}" disabled>
+              <option value="">{{ _("Not set") }}</option>
+              {% for f in faculties %}<option value="{{ f }}" {{ 'selected' if user.faculty == f }}>{{ tr(f) }}</option>{% endfor %}
+              {% if user.faculty and user.faculty not in faculties %}<option value="{{ user.faculty }}" selected>{{ user.faculty }}</option>{% endif %}
+            </select></label>
+          <label class="field wide"><span>{{ _("Program") }}</span>
+            <input class="f" type="text" id="program" maxlength="120" placeholder="{{ _('e.g. Computer Science') }}" value="{{ user.program or '' }}" disabled></label>
+        </div>
+      </div>
+
+      <div class="form-foot" id="edit-foot" hidden>
+        <div class="msg" id="name-msg" role="status"></div>
+        <button class="btn sec" type="button" id="cancel-btn">{{ _("Cancel") }}</button>
+        <button class="btn" type="submit" id="save-btn">{{ _("Save changes") }}</button>
+      </div>
+    </form>
+
+    <form class="panel" id="pw-form" novalidate>
+      <div class="set-sec" style="border:0;padding:0;margin:0">
+        <header><h3>{{ _("Security") }}</h3><p>{{ _("Change the password you use to log in. Use at least 8 characters.") }}</p></header>
+        <div>
+          <label class="field"><span>{{ _("Current password") }}</span>
+            <input class="f" type="password" id="current_password" autocomplete="current-password" required></label>
+          <div class="form-2">
+            <label class="field"><span>{{ _("New password") }}</span>
+              <input class="f" type="password" id="new_password" autocomplete="new-password" minlength="8" placeholder="{{ _('At least 8 characters') }}" required></label>
+            <label class="field"><span>{{ _("Confirm new password") }}</span>
+              <input class="f" type="password" id="new_password2" autocomplete="new-password" minlength="8" required></label>
+          </div>
+          <div class="form-foot">
+            <div class="msg" id="pw-msg" role="status"></div>
+            <button class="btn" type="submit">{{ icon('lock', 16) }} {{ _("Change password") }}</button>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <aside class="panel summary-card" id="me" data-fields='{{ completion_fields(user) }}' aria-label="{{ _('Profile summary') }}">
+    <div class="p-name" id="p-name">{{ user.full_name }}</div>
+    <div class="p-email">{{ user.email }}</div>
+    <div class="tags">
+      <span class="tag info">{{ role_label(user) }}</span>
+      {% if user.email_verified_at %}<span class="tag ok">{{ _("Email confirmed") }}</span>{% endif %}
+    </div>
+    <div class="meter" id="meter">
+      <div class="meter-top"><span>{{ _("Profile completion") }}</span><b id="meter-count"></b></div>
+      <div class="meter-bar"><i id="meter-fill" style="width:0"></i></div>
+      <ul class="missing-list" id="missing-list"></ul>
+    </div>
+    <dl>
+      <div><dt>{{ _("Member since") }}</dt><dd>{{ user.created_at.strftime('%d.%m.%Y') if user.created_at else '—' }}</dd></div>
+      <div><dt>{{ _("Documents") }}</dt><dd id="s-total">–</dd></div>
+      <div><dt>{{ _("Requests") }}</dt><dd id="s-req">–</dd></div>
+    </dl>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='profile.js') }}"></script>{% endblock %}

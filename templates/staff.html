@@ -1,0 +1,81 @@
+{% extends "app_base.html" %}
+{% block title %}{{ _("Team") }}{% endblock %}
+{% block main %}
+<div class="page-head">
+  <div>
+    <h1>{{ _("Team and offices") }}</h1>
+    <p class="page-sub">{{ _("Staff see only the requests routed to their office. The <b>Advising Desk</b> decides on its own requests, sees every request read-only to answer students and forwards the ones that went to the wrong office. Staff with no office see nothing. Deactivate people who leave instead of deleting them: their decisions keep their name.") }}</p>
+  </div>
+</div>
+{% for message in get_flashed_messages() %}<p class="student-message" role="status">{{ message }}</p>{% endfor %}
+
+<div class="student-table staff-table">
+  <div class="student-row student-header team-row"><span>{{ _("Person") }}</span><span>{{ _("Office") }}</span><span>{{ _("Status") }}</span><span>{{ _("Actions") }}</span></div>
+  {% for person in people %}
+  <div class="student-row team-row">
+    <span><strong>{{ person.full_name }}{% if person.id == user.id %} <small style="display:inline">{{ _("(you)") }}</small>{% endif %}</strong>
+      <small>{{ person.email }}</small>
+      <small>{{ _('Administrator') if person.role.value == 'admin' else _('Staff') }}{% if person.job_title %} · {{ person.job_title }}{% endif %}</small></span>
+    <span>{% if person.role.value == 'staff' %}
+      <form method="post" action="{{ url_for('staff.set_department', staff_id=person.id) }}" class="team-actions">
+        <input type="hidden" name="token" value="{{ session.workflow_token }}">
+        <select name="department" class="f" aria-label="{{ _('Office of %(name)s', name=person.full_name) }}">
+          <option value="" {% if not person.department_id %}selected{% endif %}>{{ _("No office (sees no requests)") }}</option>
+          {% for d in departments %}<option value="{{ d.code }}" {% if d.id == person.department_id %}selected{% endif %}>{{ tr(d.name) }}</option>{% endfor %}
+        </select>
+        <button class="btn sec sm">{{ _("Save") }}</button>
+      </form>
+      {% else %}<span class="muted">{{ _("All offices") }}</span>{% endif %}</span>
+    <span>{% if person.is_active %}<span class="tag ok">{{ _("Active") }}</span>{% else %}<span class="tag bad">{{ _("Deactivated") }}</span>{% endif %}
+      {% if person.must_change_password %}<small>{{ _("temporary password") }}</small>{% endif %}
+      <small>{{ _('last login %(date)s', date=person.last_login_at.strftime('%d.%m.%Y')) if person.last_login_at else _('never logged in') }}</small>
+      {% if open_by_person.get(person.id) %}<small>{{ ngettext("handles %(num)d open request", "handles %(num)d open requests", open_by_person[person.id]) }}</small>{% endif %}</span>
+    <span>
+      <details class="team-edit"><summary>{{ _("Edit details") }}</summary>
+        <form method="post" action="{{ url_for('staff.edit_member', staff_id=person.id) }}" class="student-form">
+          <input type="hidden" name="token" value="{{ session.workflow_token }}">
+          <label>{{ _("Full name") }}<input class="f" name="full_name" maxlength="120" required value="{{ person.full_name }}"></label>
+          <label>{{ _("Email") }}<input class="f" type="email" name="email" maxlength="254" required value="{{ person.email }}"></label>
+          <label>{{ _("Position") }}<input class="f" name="job_title" maxlength="120" value="{{ person.job_title or '' }}"></label>
+          <button class="btn sec sm">{{ _("Save details") }}</button>
+        </form>
+      </details>
+      <details class="team-edit"><summary>{{ _("Reset password") }}</summary>
+        <form method="post" action="{{ url_for('staff.reset_password', staff_id=person.id) }}" class="student-form">
+          <input type="hidden" name="token" value="{{ session.workflow_token }}">
+          <label>{{ _("New temporary password") }}<input class="f" type="password" name="password" minlength="8" maxlength="256" required autocomplete="new-password"></label>
+          <button class="btn sec sm">{{ _("Set password") }}</button>
+        </form>
+      </details>
+      {% if person.id != user.id %}
+      <form method="post" action="{{ url_for('staff.toggle_active', staff_id=person.id) }}" class="team-edit">
+        <input type="hidden" name="token" value="{{ session.workflow_token }}">
+        <input type="hidden" name="active" value="{{ '0' if person.is_active else '1' }}">
+        <button class="btn sm {{ 'sec danger' if person.is_active else 'sec' }}">{{ _('Deactivate') if person.is_active else _('Reactivate') }}</button>
+      </form>{% endif %}
+    </span>
+  </div>
+  {% else %}<p class="empty">{{ _("No staff accounts yet.") }}</p>{% endfor %}
+</div>
+
+<section class="panel" style="margin-top:22px;max-width:760px">
+<h3>{{ _("Add a team member") }}</h3>
+<p class="hint">{{ _("The account can sign in right away with the initial password and must choose its own password at the first login. Share the initial password through a secure channel.") }}</p>
+<form method="post" action="{{ url_for('staff.add_staff') }}" class="student-form inline-form">
+  <input type="hidden" name="token" value="{{ session.workflow_token }}">
+  <label>{{ _("Full name") }}<input class="f" name="full_name" maxlength="120" required></label>
+  <label>{{ _("Email") }}<input class="f" type="email" name="email" maxlength="254" required></label>
+  <label>{{ _("Role") }}<select name="role" class="f">
+    <option value="staff">{{ _("Staff member of an office") }}</option>
+    <option value="admin">{{ _("Administrator") }}</option>
+  </select></label>
+  <label>{{ _("Office (staff only)") }}<select name="department" class="f">
+    <option value="">{{ _("No office (sees no requests)") }}</option>
+    {% for d in departments %}<option value="{{ d.code }}">{{ tr(d.name) }}</option>{% endfor %}
+  </select></label>
+  <label>{{ _("Position") }}<input class="f" name="job_title" maxlength="120" placeholder="{{ _('e.g. Registrar officer') }}"></label>
+  <label>{{ _("Initial password") }}<input class="f" type="password" name="password" minlength="8" maxlength="256" required autocomplete="new-password"></label>
+  <button class="btn">{{ _("Create account") }}</button>
+</form>
+</section>
+{% endblock %}

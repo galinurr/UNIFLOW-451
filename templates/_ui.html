@@ -1,0 +1,70 @@
+{#- Shared UI macros: line icons, the UniFlow logo and the profile completion meter.
+    Icons are inline SVG (no icon font, no extra dependency) and inherit currentColor. -#}
+{% set ICONS = {
+  'home':      '<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/>',
+  'file':      '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  'checklist': '<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/>',
+  'search':    '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
+  'send':      '<path d="M20.5 3.5 10 14M20.5 3.5 14 20.5l-4-6.5-6.5-4z"/>',
+  'history':   '<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3.5 4v4h4M12 7.5V12l3 2"/>',
+  'bell':      '<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
+  'user':      '<circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/>',
+  'compass':   '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+  'logout':    '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/>',
+  'inbox':     '<path d="M3.5 13.5 6 5h12l2.5 8.5V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 13.5H8l1.5 2.5h5l1.5-2.5h4.5"/>',
+  'route':     '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h6.5"/>',
+  'chart':     '<path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/>',
+  'users':     '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5c.9-3 3.3-4.8 6.5-4.8s5.6 1.8 6.5 4.8"/><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6M18 14.9c1.7.7 2.9 2.3 3.5 4.6"/>',
+  'badge':     '<rect x="4" y="3.5" width="16" height="17" rx="2"/><circle cx="12" cy="10" r="2.8"/><path d="M8 17c.7-1.8 2.2-2.8 4-2.8s3.3 1 4 2.8"/>',
+  'upload':    '<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+  'download':  '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>',
+  'plus':      '<path d="M12 5v14M5 12h14"/>',
+  'menu':      '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  'close':     '<path d="m6 6 12 12M18 6 6 18"/>',
+  'chevron':   '<path d="m9 6 6 6-6 6"/>',
+  'back':      '<path d="m15 6-6 6 6 6"/>',
+  'lock':      '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>',
+  'school':    '<path d="M2.5 9 12 4.5 21.5 9 12 13.5z"/><path d="M6.5 11v5c1.5 1.5 3.4 2.3 5.5 2.3s4-.8 5.5-2.3v-5M21.5 9v5"/>',
+  'mail':      '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4 7 8 6 8-6"/>',
+  'filter':    '<path d="M4 6h16M7 12h10M10 18h4"/>',
+  'check':     '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  'clock':     '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  'sun':       '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  'moon':      '<path d="M20.5 13.2A8.5 8.5 0 0 1 10.8 3.5a8.5 8.5 0 1 0 9.7 9.7Z"/>',
+  'csv':       '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9.5 14.5 12 17l2.5-2.5"/>',
+} %}
+
+{% macro icon(name, size=18, cls='') -%}
+<svg class="ico {{ cls }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{{ ICONS[name] | safe }}</svg>
+{%- endmacro %}
+
+{% macro logo_mark(size=34) -%}
+<svg class="logo-mark" width="{{ size }}" height="{{ size }}" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+  <rect class="logo-tile" width="40" height="40" rx="10"/>
+  <path d="M11.5 8.5h12L31 16v13.5a2 2 0 0 1-2 2H11.5a2 2 0 0 1-2-2v-19a2 2 0 0 1 2-2z" fill="#fff"/>
+  <path d="M23.5 8.5V14a2 2 0 0 0 2 2H31z" fill="#D9C6F5"/>
+  <path d="M14.5 14v7a5 5 0 0 0 10 0v-1.5" fill="none" stroke="#8954D8" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="24.5" cy="16.4" r="1.8" fill="#8954D8"/>
+</svg>
+{%- endmacro %}
+
+{% macro logo(href, size=34, cls='') -%}
+<a class="logo {{ cls }}" href="{{ href }}" aria-label="{{ _('UniFlow home') }}">{{ logo_mark(size) }}<span class="logo-word">Uni<b>Flow</b></span></a>
+{%- endmacro %}
+
+{#- Profile completion. Applicants have no academic record yet, so only their
+    name and phone count (the same rule as User.profile_complete). -#}
+{% macro completion_fields(user) -%}
+{%- if user.role.value == 'applicant' -%}
+{{- [(_('Full name'), user.full_name, 'full_name'), (_('Phone'), user.phone, 'phone')] | tojson -}}
+{%- else -%}
+{{- [(_('Full name'), user.full_name, 'full_name'), (_('Student ID'), user.student_id, 'student_id'), (_('Faculty'), tr(user.faculty), 'faculty'), (_('Program'), user.program, 'program'), (_('Year of study'), user.year_of_study, 'year_of_study'), (_('Phone'), user.phone, 'phone')] | tojson -}}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro first_name(user) -%}{{ (user.full_name or '').split(' ')[0] }}{%- endmacro %}
+
+{% macro role_label(user) -%}
+{%- set r = user.role.value -%}
+{{- {'student': _('Student'), 'applicant': _('Applicant'), 'staff': _('Staff'), 'admin': _('Administrator')}.get(r, r | capitalize) -}}
+{%- endmacro %}

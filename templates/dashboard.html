@@ -1,0 +1,93 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, first_name, role_label, completion_fields with context %}
+{% from "_art.html" import document_art %}
+{% block title %}{{ _("Dashboard") }}{% endblock %}
+{% block main %}
+<div class="dash">
+  <div class="dash-col">
+    <section class="welcome" aria-labelledby="welcome-title">
+      <div>
+        <p class="welcome-date" id="today"></p>
+        <h1 id="welcome-title">{{ _("Welcome back, %(first_name)s!", first_name=first_name(user)) }}</h1>
+        <p class="lead">{{ _("Upload a certificate, application or regulation — UniFlow recognises it, pulls out the key details and keeps your requests to university offices in one place.") }}</p>
+        <div class="acts">
+          <a class="btn on-purple" href="{{ url_for('pages.workspace') }}#upload">{{ icon('upload', 17) }} {{ _("Upload document") }}</a>
+          <a class="btn on-purple-ghost" href="{{ url_for('pages.search_page') }}#catalog">{{ _("Find a form") }}</a>
+        </div>
+      </div>
+      {{ document_art() }}
+    </section>
+
+    <section class="glance" aria-label="{{ _('Your documents and requests at a glance') }}">
+      <div class="glance-cell">
+        <div class="glance-group">{{ _("Documents") }}</div>
+        <span class="glance-num" id="g-docs">–</span>
+        <span class="glance-label">{{ _("Total uploaded") }}</span>
+        <a class="glance-note" id="g-docs-note" href="{{ url_for('pages.workspace') }}" hidden></a>
+      </div>
+      <div class="glance-cell">
+        <div class="glance-group">{{ _("Requests to offices") }}</div>
+        <span class="glance-num" id="g-open">–</span>
+        <span class="glance-label"><i class="info"></i>{{ _("Pending") }}</span>
+        <a class="glance-note" id="g-open-note" href="{{ url_for('pages.requests_page') }}" hidden></a>
+      </div>
+      <div class="glance-cell">
+        <div class="glance-group"></div>
+        <span class="glance-num" id="g-approved">–</span>
+        <span class="glance-label"><i class="ok"></i>{{ _("Approved") }}</span>
+      </div>
+      <div class="glance-cell">
+        <div class="glance-group"></div>
+        <span class="glance-num" id="g-rejected">–</span>
+        <span class="glance-label"><i class="bad"></i>{{ _("Rejected") }}</span>
+      </div>
+    </section>
+
+    <section class="panel list-panel" aria-labelledby="recent-docs-title">
+      <div class="panel-top">
+        <h2 class="section-title" id="recent-docs-title">{{ _("Recent documents") }}</h2>
+        <a href="{{ url_for('pages.workspace') }}">{{ _("View all") }}</a>
+      </div>
+      <div class="rows" id="recent-docs"><div class="empty">{{ _("Loading…") }}</div></div>
+    </section>
+
+    <section class="panel list-panel" aria-labelledby="recent-req-title">
+      <div class="panel-top">
+        <h2 class="section-title" id="recent-req-title">{{ _("Latest requests") }}</h2>
+        <a href="{{ url_for('pages.requests_page') }}">{{ _("View all") }}</a>
+      </div>
+      <div class="rows" id="recent-reqs"><div class="empty">{{ _("Loading…") }}</div></div>
+    </section>
+  </div>
+
+  <aside class="dash-col dash-rail" aria-label="{{ _('Account and shortcuts') }}">
+    <section class="panel rail-card" id="me" data-fields='{{ completion_fields(user) }}'>
+      <div class="me">
+        <span class="avatar">{{ user.full_name[:1] | upper }}</span>
+        <div><b>{{ user.full_name }}</b><small>{{ role_label(user) }}{% if user.faculty %} · {{ tr(user.faculty) }}{% endif %}</small></div>
+      </div>
+      <div class="meter" id="meter">
+        <div class="meter-top"><span>{{ _("Profile details") }}</span><b id="meter-count"></b></div>
+        <div class="meter-bar"><i id="meter-fill" style="width:0"></i></div>
+        <p class="meter-note" id="meter-note"></p>
+      </div>
+    </section>
+
+    <section class="panel rail-card">
+      <h3>{{ _("Quick actions") }}</h3>
+      <nav class="quick" aria-label="{{ _('Quick actions') }}">
+        <a href="{{ url_for('pages.workspace') }}#upload"><span class="q-ico">{{ icon('upload', 18) }}</span><span><b>{{ _("Upload a document") }}</b><small>{{ _("PDF, DOCX or a photo") }}</small></span>{{ icon('chevron', 16, 'chev') }}</a>
+        <a href="{{ url_for('pages.checklist_page') }}"><span class="q-ico">{{ icon('checklist', 18) }}</span><span><b>{{ _("Check what I need") }}</b><small>{{ _("Documents for your goal") }}</small></span>{{ icon('chevron', 16, 'chev') }}</a>
+        <a href="{{ url_for('pages.new_request_page') }}"><span class="q-ico">{{ icon('send', 18) }}</span><span><b>{{ _("Submit a request") }}</b><small>{{ _("Send a form to an office") }}</small></span>{{ icon('chevron', 16, 'chev') }}</a>
+        <a href="{{ url_for('pages.search_page') }}"><span class="q-ico">{{ icon('search', 18) }}</span><span><b>{{ _("Ask about a rule") }}</b><small>{{ _("Search regulations and forms") }}</small></span>{{ icon('chevron', 16, 'chev') }}</a>
+      </nav>
+    </section>
+
+    <section class="panel rail-card compact">
+      <div class="panel-top"><h3 style="margin:0">{{ _("Latest updates") }}</h3><a class="linkbtn" href="{{ url_for('pages.notifications_page') }}">{{ _("See all") }}</a></div>
+      <ul class="updates" id="updates"><li class="empty" style="display:block">{{ _("Loading…") }}</li></ul>
+    </section>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='dashboard.js') }}"></script>{% endblock %}

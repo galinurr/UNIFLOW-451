@@ -1,0 +1,109 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}{{ student.full_name }}{% endblock %}
+{% block main %}
+{% set applicant = student.role.value == 'applicant' %}
+<a class="back-link" href="{{ url_for('students.student_list', role='applicant' if applicant else None) }}">{{ icon('back', 16) }}{{ _('Applicants') if applicant else _('Students') }}</a>
+<div class="page-head">
+  <div style="display:flex;gap:16px;align-items:center">
+    <span class="avatar xl">{{ student.full_name[:1] | upper }}</span>
+    <div><h1>{{ student.full_name }}</h1><p class="page-sub" style="margin-top:2px">{{ student.email }} · {{ _('Applicant') if applicant else _('Student') }}
+      {% if not student.is_active %} · <span class="tag bad">{{ _("deactivated") }}</span>{% endif %}
+      {% if student.must_change_password %} · <span class="tag warn">{{ _("temporary password") }}</span>{% endif %}
+      · {{ _('last login %(date)s', date=student.last_login_at.strftime('%d.%m.%Y %H:%M')) if student.last_login_at else _('never logged in') }}</p></div>
+  </div>
+</div>
+{% for message in get_flashed_messages() %}<p class="student-message" role="status">{{ message }}</p>{% endfor %}
+<div class="student-total" style="margin-bottom:8px"><strong>{{ documents|length }}</strong><span>{{ _("uploaded documents") }}</span><strong>{{ requests|length }}</strong><span>{{ _("submitted requests") }}</span></div>
+
+<div class="admin-forms">
+  <form class="panel" method="post" action="{{ url_for('students.edit_student', student_id=student.id) }}">
+    <h3>{{ _("Profile") }}</h3>
+    <input type="hidden" name="token" value="{{ session.workflow_token }}">
+    <div class="form-2">
+      <label class="field wide"><span>{{ _("Full name") }}</span><input class="f" name="full_name" maxlength="120" required value="{{ student.full_name }}"></label>
+      <label class="field wide"><span>{{ _("Sign-in email") }}</span><input class="f" type="email" name="email" maxlength="254" required value="{{ student.email }}"></label>
+      <label class="field wide"><span>{{ _("Faculty") }}</span><select class="f" name="faculty">
+        <option value="">{{ _("Not set") }}</option>
+        {% for f in faculties %}<option value="{{ f }}" {% if f == student.faculty %}selected{% endif %}>{{ tr(f) }}</option>{% endfor %}
+        {% if student.faculty and student.faculty not in faculties %}<option value="{{ student.faculty }}" selected>{{ student.faculty }}</option>{% endif %}
+      </select></label>
+      <label class="field wide"><span>{{ _("Program (major)") }}</span><input class="f" name="program" maxlength="120" value="{{ student.program or '' }}"></label>
+      <label class="field"><span>{{ _("Student ID") }}</span><input class="f" name="student_id" maxlength="12" value="{{ student.student_id or '' }}"></label>
+      <label class="field"><span>{{ _("Year of study") }}</span><select class="f" name="year_of_study"><option value="">{{ _("Not set") }}</option>
+        {% for y in range(1, 8) %}<option value="{{ y }}" {% if student.year_of_study == y %}selected{% endif %}>{{ _("Year %(y)s", y=y) }}</option>{% endfor %}</select></label>
+      <label class="field wide"><span>{{ _("Phone") }}</span><input class="f" type="tel" name="phone" maxlength="30" value="{{ student.phone or '' }}"></label>
+    </div>
+    <button class="btn sec">{{ _("Save profile") }}</button>
+  </form>
+
+  <div>
+    <form class="panel" method="post" action="{{ url_for('students.reset_student_password', student_id=student.id) }}">
+      <h3>{{ _("Reset password") }}</h3>
+      <input type="hidden" name="token" value="{{ session.workflow_token }}">
+      <p class="hint">{{ _("For a student who forgot their password. They choose their own at the next login.") }}</p>
+      <label class="field"><span>{{ _("New temporary password") }}</span><input class="f" type="password" name="password" minlength="8" maxlength="256" required autocomplete="new-password"></label>
+      <button class="btn sec">{{ _("Set password") }}</button>
+    </form>
+    <form class="panel" method="post" action="{{ url_for('students.toggle_student', student_id=student.id) }}" style="margin-top:16px">
+      <h3>{{ _("Deactivate account") if student.is_active else _("Reactivate account") }}</h3>
+      <input type="hidden" name="token" value="{{ session.workflow_token }}">
+      <input type="hidden" name="active" value="{{ '0' if student.is_active else '1' }}">
+      <p class="hint">{% if student.is_active %}{{ _("The account cannot log in any more; documents and requests are kept. Safer than deleting.") }}{% else %}{{ _("The person can log in again with their password.") }}{% endif %}</p>
+      <button class="btn {{ 'sec danger' if student.is_active else 'sec' }}">{{ _('Deactivate') if student.is_active else _('Reactivate') }}</button>
+    </form>
+  </div>
+
+  {% if applicant %}
+  <form class="panel" method="post" action="{{ url_for('students.enrol_applicant', student_id=student.id) }}">
+    <h3>{{ _("Enrol as a student") }}</h3>
+    <input type="hidden" name="token" value="{{ session.workflow_token }}">
+    <p class="hint">{{ _("The applicant was admitted? Their account becomes a student account with the university email; their documents and requests stay.") }}</p>
+    <label class="field"><span>{{ _("University email") }}</span><input class="f" type="email" name="email" maxlength="254" required placeholder="name@{{ student_domain }}"></label>
+    <label class="field"><span>{{ _("Student ID") }}</span><input class="f" name="student_id" maxlength="12" required></label>
+    <label class="field"><span>{{ _("Faculty") }}</span><select class="f" name="faculty" required><option value="">{{ _("Choose faculty") }}</option>
+      {% for f in faculties %}<option value="{{ f }}">{{ tr(f) }}</option>{% endfor %}</select></label>
+    <label class="field"><span>{{ _("Program (major)") }}</span><input class="f" name="program" maxlength="120" required></label>
+    <label class="field"><span>{{ _("Year of study") }}</span><select class="f" name="year_of_study"><option value="1">{{ _("Year 1") }}</option>
+      {% for y in range(2, 8) %}<option value="{{ y }}">{{ _("Year %(y)s", y=y) }}</option>{% endfor %}</select></label>
+    <button class="btn">{{ _("Enrol") }}</button>
+  </form>
+  {% endif %}
+</div>
+
+<section class="student-section"><h3>{{ _("Submitted requests") }}</h3><div class="records">
+{% for req in requests %}
+<article class="student-record">
+  <h4>{{ req.display_number }} · {{ tr(req.form_title) }}</h4>
+  <p>{{ tr(req.department.name) if req.department else _('Unassigned') }} · {{ status_label(req.status) }} · {{ req.submitted_at.strftime('%Y-%m-%d %H:%M UTC') }}</p>
+  {% if req.comment %}<p>{{ req.comment }}</p>{% endif %}
+  {% if req.history %}<details><summary>{{ _("Status history") }}</summary><ul>
+    {% for event in req.history %}<li>{{ status_label(event.new_status) }} · {{ event.created_at.strftime('%Y-%m-%d %H:%M UTC') }}{% if event.note %} · {{ history_note(event.note) }}{% endif %}</li>{% endfor %}
+  </ul></details>{% endif %}
+  {% if req.attachments %}<ul>{% for file in req.attachments %}
+  <li><a href="{{ url_for('requests.download_attachment', req_id=req.id, att_id=file.id) }}">{{ attachment_label(file.label) }} · {{ file.original_filename }}</a></li>
+  {% endfor %}</ul>{% endif %}
+</article>
+{% else %}<p class="empty">{{ _("This student has not submitted any requests.") }}</p>{% endfor %}
+</div></section>
+
+<section class="student-section"><h3>{{ _("Uploaded documents") }}</h3><div class="records">
+{% for doc in documents %}
+<article class="student-record">
+  <h4><a href="{{ url_for('documents.get_file', doc_id=doc.id) }}">{{ doc.original_filename }}</a></h4>
+  <p>{{ doc_type_label(doc.classification.doc_type) if doc.classification else _('Unclassified') }} · {{ document_status_label(doc.status) }} · {{ doc.uploaded_at.strftime('%Y-%m-%d %H:%M UTC') }}</p>
+  <p>{{ _('Reviewed') if doc.reviewed_at else _('Not marked as reviewed') }}</p>
+</article>
+{% else %}<p class="empty">{{ _("This student has not uploaded any documents.") }}</p>{% endfor %}
+</div></section>
+
+<section class="student-delete danger-zone">
+  <h3>{{ _("Delete account") }}</h3>
+  <p>{{ _("Deletion also removes the uploaded documents, requests, their history and related records. This cannot be undone: the offices lose the record of their work. Prefer <b>Deactivate</b> unless the data must be erased.") }}</p>
+  <form method="post" action="{{ url_for('students.delete_student', student_id=student.id) }}" class="student-form">
+    <input type="hidden" name="token" value="{{ session.workflow_token }}">
+    <label>{{ _("Type the account's email to confirm") }}<input class="f" type="email" name="confirm_email" required autocomplete="off"></label>
+    <button class="btn danger">{{ _("Delete account") }}</button>
+  </form>
+</section>
+{% endblock %}

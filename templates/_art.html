@@ -1,0 +1,38 @@
+{#- Illustrations drawn for UniFlow: a document being read — its fields pulled out
+    and checked, with a short summary beside it. Flat shapes in the brand purples. -#}
+{% macro document_art(cls='welcome-art') -%}
+<svg class="{{ cls }}" viewBox="0 0 260 230" fill="none" aria-hidden="true" focusable="false">
+  <!-- pages underneath -->
+  <rect x="38" y="44" width="124" height="158" rx="10" transform="rotate(-9 100 123)" fill="#B793EC"/>
+  <rect x="52" y="36" width="124" height="158" rx="10" transform="rotate(-3 114 115)" fill="#CDB2F4"/>
+  <!-- the document -->
+  <g transform="rotate(3 128 120)">
+    <path d="M74 28h80l26 26v138a8 8 0 0 1-8 8H74a8 8 0 0 1-8-8V36a8 8 0 0 1 8-8z" fill="#fff"/>
+    <path d="M154 28v18a8 8 0 0 0 8 8h18z" fill="#E6D8FF"/>
+    <rect x="82" y="46" width="52" height="7" rx="3.5" fill="#3B2470"/>
+    <rect x="82" y="60" width="34" height="5" rx="2.5" fill="#D7CBEA"/>
+    <!-- extracted fields -->
+    <rect x="80" y="78" width="88" height="26" rx="6" fill="#F0E8FF"/>
+    <rect x="88" y="84" width="26" height="4" rx="2" fill="#A98BD8"/>
+    <rect x="88" y="93" width="48" height="5" rx="2.5" fill="#6534B0"/>
+    <circle cx="157" cy="91" r="6.5" fill="#8954D8"/>
+    <path d="m154 91 2.2 2.2 4-4.2" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="88" y="114" width="26" height="4" rx="2" fill="#D7CBEA"/>
+    <rect x="88" y="123" width="58" height="5" rx="2.5" fill="#BBAED3"/>
+    <rect x="88" y="140" width="26" height="4" rx="2" fill="#D7CBEA"/>
+    <rect x="88" y="149" width="40" height="5" rx="2.5" fill="#BBAED3"/>
+    <rect x="88" y="168" width="64" height="4" rx="2" fill="#EAE4F3"/>
+    <rect x="88" y="177" width="50" height="4" rx="2" fill="#EAE4F3"/>
+  </g>
+  <!-- summary note -->
+  <g transform="rotate(-4 205 150)">
+    <rect x="168" y="118" width="80" height="70" rx="9" fill="#3B2470"/>
+    <circle cx="181" cy="135" r="2.6" fill="#E6D8FF"/><rect x="189" y="133" width="46" height="4" rx="2" fill="#E6D8FF"/>
+    <circle cx="181" cy="151" r="2.6" fill="#E6D8FF"/><rect x="189" y="149" width="38" height="4" rx="2" fill="#B79BE6"/>
+    <circle cx="181" cy="167" r="2.6" fill="#E6D8FF"/><rect x="189" y="165" width="42" height="4" rx="2" fill="#B79BE6"/>
+  </g>
+  <!-- flow line from the document to the note -->
+  <path d="M182 72c26 4 40 20 38 44" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 6" opacity=".9"/>
+  <circle cx="182" cy="72" r="3.5" fill="#fff"/>
+</svg>
+{%- endmacro %}

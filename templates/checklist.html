@@ -1,0 +1,36 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}{{ _("My checklist") }}{% endblock %}
+{% block main %}
+<div class="page-head">
+  <div>
+    <h1>{{ _("My checklist") }}</h1>
+    <p class="page-sub">{{ _("Choose what you’re applying for. UniFlow lists the documents it needs, finds them among your uploads and checks that each one is readable, belongs to you and is still valid.") }}</p>
+  </div>
+  <div class="page-actions"><a class="btn sec" href="{{ url_for('pages.profile') }}">{{ icon('user', 17) }} {{ _("Profile settings") }}</a></div>
+</div>
+<div class="msg" id="profile-warn" role="status"></div>
+
+<div class="goals" id="goals" aria-label="{{ _('Goals') }}"><div class="empty">{{ _("Loading goals…") }}</div></div>
+
+<section class="panel cl-panel" id="cl" hidden>
+  <div class="cl-head">
+    <div>
+      <div class="eyebrow" id="cl-form"></div>
+      <h3 id="cl-title"></h3>
+      <p class="muted small" id="cl-desc"></p>
+    </div>
+    <div class="cl-ring" id="cl-ring" role="img"><b id="cl-percent">0%</b><span id="cl-count"></span></div>
+  </div>
+  <div class="cl-bar"><i id="cl-bar"></i></div>
+  <div class="msg" id="cl-msg" role="status"></div>
+  <ul class="cl-items" id="cl-items"></ul>
+  <div class="cl-foot">
+    <a class="btn" id="cl-submit" href="#">{{ _("Submit the request") }}</a>
+    <span class="muted small" id="cl-foot-note"></span>
+  </div>
+  <input type="file" id="cl-file" accept=".pdf,.docx,.jpg,.jpeg,.png" hidden>
+</section>
+<p class="fine left">{{ _("Sample requirements for the UniFlow demo — confirm the current list with the office.") }}</p>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='checklist.js') }}"></script>{% endblock %}

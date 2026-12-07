@@ -1,0 +1,164 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, role_label with context %}
+{% block title %}{{ _("My profile") }}{% endblock %}
+{% macro stat(num, label, href=None, alert=False) -%}
+{%- if href %}<a class="inbox-stat {% if alert and num %}alert{% endif %}" href="{{ href }}">{% else %}<div class="inbox-stat {% if alert and num %}alert{% endif %}">{% endif -%}
+<strong>{{ num }}</strong><span>{{ label }}</span>
+{%- if href %}</a>{% else %}</div>{% endif %}
+{%- endmacro %}
+{% block main %}
+{% set role = user.role.value %}
+<div class="page-head">
+  <div>
+    <h1>{{ _("My profile") }}</h1>
+    <p class="page-sub">{% if role == 'admin' %}{{ _("Your administrator account, what you can do in UniFlow and the state of the system.") }}
+      {% elif desk %}{{ _("Your Advising Desk account, what the desk can do and what is waiting for you.") }}
+      {% else %}{{ _("Your staff account, what you can do in UniFlow and what is waiting for you.") }}{% endif %}</p>
+  </div>
+  <div class="page-actions"><a class="btn" href="{{ url_for('workflows.inbox') }}">{{ icon('inbox', 17) }}{{ _("Incoming requests") }}</a></div>
+</div>
+
+{% for category, message in get_flashed_messages(with_categories=true) %}
+<p class="msg show {{ 'err' if category == 'error' else ('ok' if category == 'ok' else 'info') }}" role="status">{{ message }}</p>
+{% endfor %}
+{% if must_change %}
+<p class="msg show warn" role="alert">{{ icon('lock', 16) }} {{ _("<b>Choose your own password.</b> Your password was set by an administrator; change it below before you continue working in UniFlow.") }}</p>
+{% endif %}
+
+<div class="profile-grid">
+ <div class="settings">
+
+  {# ---- what is on my plate ---- #}
+  <section class="panel">
+    <div class="panel-top"><h2>{{ _("My work") }}</h2><a class="linkbtn" href="{{ url_for('workflows.inbox', view='mine') }}">{{ _("Requests I handle") }}</a></div>
+    <div class="inbox-stats">
+      {{ stat(mine.handling|length, _('Handled by me now'), url_for('workflows.inbox', view='mine')) }}
+      {{ stat(mine.approved, _('Approved · %(days)s days', days=recent_days)) }}
+      {{ stat(mine.rejected, _('Rejected · %(days)s days', days=recent_days)) }}
+      {{ stat(mine.needs_info, _('Asked for info · %(days)s days', days=recent_days)) }}
+      {{ stat(mine.forwarded, _('Forwarded · %(days)s days', days=recent_days)) }}
+    </div>
+    {% if mine.handling %}
+    <div class="inbox-table">
+      {% for req in mine.handling[:6] %}
+      <a class="inbox-row acct-row" href="{{ url_for('workflows.incoming', req_id=req.id) }}">
+        <span class="inbox-main"><b>{{ req.display_number }}</b><small>{{ tr(req.form_title) }}</small></span>
+        <span><span class="tag status-tag st-{{ req.status.value }}">{{ tr(labels[req.status]) }}</span></span>
+        <span class="muted">{% if req.due_date %}{{ _("due %(date)s", date=req.due_date.strftime('%d.%m.%Y')) }}{% elif req.reply_by %}{{ _("student answers by %(date)s", date=req.reply_by.strftime('%d.%m.%Y')) }}{% endif %}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}<p class="hint">{{ _("You do not handle any open request. Open one in <a class=\"linkbtn\" href=\"%(url)s\">Incoming requests</a> and press <b>Take it</b>; a request you decide on first becomes yours automatically.", url=url_for('workflows.inbox')) }}</p>{% endif %}
+  </section>
+
+  {% if office %}
+  <section class="panel">
+    <div class="panel-top"><h2>{{ tr(user.department.name) }}</h2><a class="linkbtn" href="{{ url_for('workflows.inbox') }}">{{ _("Open the office queue") }}</a></div>
+    <div class="inbox-stats">
+      {{ stat(office.open, _('Open'), url_for('workflows.inbox', view='open')) }}
+      {{ stat(office.unassigned, _('Nobody handles yet')) }}
+      {{ stat(office.overdue, _('Overdue'), url_for('workflows.inbox', view='overdue'), True) }}
+      {{ stat(office.waiting, _('Waiting for students'), url_for('workflows.inbox', view='waiting')) }}
+      {{ stat(office.finished, _('Finished · %(days)s days', days=recent_days)) }}
+    </div>
+    {% if desk and everywhere %}<p class="hint">{{ _("Across all offices: <b>%(open)s</b> open, <b>%(overdue)s</b> overdue. You can forward any of them or remind the office.", open=everywhere.open, overdue=everywhere.overdue) }}</p>{% endif %}
+    <p class="hint">{% if colleagues %}{{ _("Colleagues in this office:") }} {% for c in colleagues %}<b>{{ c.full_name }}</b>{% if c.job_title %} ({{ c.job_title }}){% endif %}{{ ', ' if not loop.last }}{% endfor %}.{% else %}{{ _("You are the only person from this office in UniFlow.") }}{% endif %}</p>
+  </section>
+  {% elif role == 'staff' %}
+  <section class="panel"><p class="msg show warn">{{ _("You are not assigned to an office yet, so you see no requests. Ask an administrator to add you to your office.") }}</p></section>
+  {% endif %}
+
+  {% if health %}
+  <section class="panel">
+    <div class="panel-top"><h2>{{ _("System overview") }}</h2><a class="linkbtn" href="{{ url_for('analytics.dashboard') }}">{{ _("Analytics") }}</a></div>
+    <div class="inbox-stats">
+      {{ stat(health.students, _('Students'), url_for('students.student_list')) }}
+      {{ stat(health.applicants, _('Applicants'), url_for('students.student_list', role='applicant')) }}
+      {{ stat(health.staff, _('Staff'), url_for('staff.staff_list')) }}
+      {{ stat(health.admins, _('Administrators'), url_for('staff.staff_list')) }}
+      {{ stat(health.requests.overdue, _('Overdue requests'), url_for('workflows.inbox', view='overdue'), True) }}
+    </div>
+    {% if health.empty_offices %}<p class="msg show warn">{{ _("Offices with nobody in UniFlow:") }} {% for d in health.empty_offices %}<b>{{ tr(d.name) }}</b>{{ ', ' if not loop.last }}{% endfor %}.
+      {{ _("Their requests go to the Advising Desk.") }} <a class="linkbtn" href="{{ url_for('staff.staff_list') }}">{{ _("Add staff") }}</a></p>{% endif %}
+    {% if health.staff_without_office %}<p class="msg show warn">{{ ngettext("%(num)d staff member without an office sees no requests.", "%(num)d staff members without an office see no requests.", health.staff_without_office) }} <a class="linkbtn" href="{{ url_for('staff.staff_list') }}">{{ _("Assign offices") }}</a></p>{% endif %}
+    <p class="hint">{{ _("%(open)s open requests, %(unassigned)s of them not taken by anyone yet.", open=health.requests.open, unassigned=health.requests.unassigned) }}
+      {% if health.deactivated %}{{ ngettext("%(num)d deactivated account.", "%(num)d deactivated accounts.", health.deactivated) }}{% endif %}
+      {% if health.must_change %}{{ ngettext("%(num)d account still uses a password set by an administrator.", "%(num)d accounts still use a password set by an administrator.", health.must_change) }}{% endif %}</p>
+    <details class="acct-offices"><summary>{{ _("Staff per office") }}</summary>
+      <ul>{% for d, n in health.offices %}<li><span>{{ tr(d.name) }}</span><b {% if not n %}class="bad"{% endif %}>{{ n }}</b></li>{% endfor %}</ul>
+    </details>
+  </section>
+  {% endif %}
+
+  {# ---- account ---- #}
+  <form class="panel" method="post" action="{{ url_for('account.update_details') }}">
+    <input type="hidden" name="token" value="{{ session.workflow_token }}">
+    <div class="set-sec" style="border:0;padding:0;margin:0">
+      <header><h3>{{ _("Your details") }}</h3><p>{{ _("Colleagues and students see your name in request histories. Your sign-in email is changed by an administrator.") }}</p></header>
+      <div class="form-2">
+        <label class="field wide"><span>{{ _("Full name") }}</span><input class="f" name="full_name" maxlength="120" required value="{{ user.full_name }}" autocomplete="name"></label>
+        <label class="field"><span>{{ _("Position") }}</span><input class="f" name="job_title" maxlength="120" value="{{ user.job_title or '' }}" placeholder="{{ _('e.g. Registrar officer') }}"></label>
+        <label class="field"><span>{{ _("Work phone") }}</span><input class="f" type="tel" name="phone" maxlength="30" value="{{ user.phone or '' }}" placeholder="+7 727 307 95 65"></label>
+        <label class="field wide"><span>{{ _("Email") }}</span><input class="f locked" type="email" value="{{ user.email }}" disabled></label>
+      </div>
+    </div>
+    <div class="form-foot"><button class="btn">{{ _("Save details") }}</button></div>
+  </form>
+
+  <form class="panel" method="post" action="{{ url_for('account.update_password') }}" id="password">
+    <input type="hidden" name="token" value="{{ session.workflow_token }}">
+    <div class="set-sec" style="border:0;padding:0;margin:0">
+      <header><h3>{{ _("Security") }}</h3><p>{{ _("Change the password you use to log in. Use at least 8 characters.") }}</p></header>
+      <div>
+        <label class="field"><span>{{ _("Current password") }}</span><input class="f" type="password" name="current_password" autocomplete="current-password" required></label>
+        <div class="form-2">
+          <label class="field"><span>{{ _("New password") }}</span><input class="f" type="password" name="new_password" minlength="8" maxlength="256" autocomplete="new-password" required></label>
+          <label class="field"><span>{{ _("Confirm new password") }}</span><input class="f" type="password" name="confirm_password" minlength="8" maxlength="256" autocomplete="new-password" required></label>
+        </div>
+        <div class="form-foot"><button class="btn">{{ icon('lock', 16) }}{{ _("Change password") }}</button></div>
+      </div>
+    </div>
+  </form>
+
+  {% if activity %}
+  <section class="panel">
+    <h3>{{ _("My recent actions") }}</h3>
+    <ul class="updates acct-activity">
+      {% for change, req, visible in activity %}
+      <li><span>{% if visible %}<a class="linkbtn" href="{{ url_for('workflows.incoming', req_id=req.id) }}">{{ req.display_number }}</a>{% else %}{{ req.display_number }}{% endif %}
+        · {% if change.event == 'forwarded' %}{{ _("forwarded") }}{% elif change.event == 'reply' %}{{ _("reply") }}{% else %}{{ tr(labels[change.new_status])|lower }}{% endif %}
+        <small class="muted">{{ tr(req.form_title) }}</small></span>
+        <time class="muted">{{ change.created_at.strftime('%d.%m.%Y %H:%M') }}</time></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+ </div>
+
+ <aside class="panel summary-card" aria-label="{{ _('Account summary') }}">
+   <span class="avatar xl" aria-hidden="true">{{ user.full_name[:1] | upper }}</span>
+   <div class="p-name">{{ user.full_name }}</div>
+   <div class="p-email">{{ user.email }}</div>
+   <div class="tags">
+     <span class="tag info">{{ role_label(user) }}</span>
+     {% if desk %}<span class="tag ok">{{ _("Advising Desk") }}</span>{% endif %}
+   </div>
+   <dl>
+     {% if user.job_title %}<div><dt>{{ _("Position") }}</dt><dd>{{ user.job_title }}</dd></div>{% endif %}
+     {% if role == 'staff' %}<div><dt>{{ _("Office") }}</dt><dd>{{ tr(user.department.name) if user.department else _('Not assigned') }}</dd></div>{% endif %}
+     {% if user.phone %}<div><dt>{{ _("Work phone") }}</dt><dd>{{ user.phone }}</dd></div>{% endif %}
+     <div><dt>{{ _("Member since") }}</dt><dd>{{ user.created_at.strftime('%d.%m.%Y') if user.created_at else '—' }}</dd></div>
+     <div><dt>{{ _("Last login") }}</dt><dd>{{ user.last_login_at.strftime('%d.%m.%Y %H:%M') if user.last_login_at else '—' }}</dd></div>
+   </dl>
+   <div class="acct-caps">
+     <h3>{{ _("What you can do") }}</h3>
+     {% if role == 'admin' %}{% set lines = capabilities.admin %}
+     {% elif desk %}{% set lines = capabilities.office[:4] + capabilities.desk %}
+     {% else %}{% set lines = capabilities.office %}{% endif %}
+     <ul>{% for line in lines %}<li>{{ icon('check', 15) }}<span>{{ tr(line) }}</span></li>{% endfor %}</ul>
+     {% if desk %}<h3>{{ _("Limits of the desk") }}</h3>
+     <ul class="limits">{% for line in capabilities.desk_limits %}<li>{{ icon('lock', 15) }}<span>{{ tr(line) }}</span></li>{% endfor %}</ul>{% endif %}
+   </div>
+ </aside>
+</div>
+{% endblock %}

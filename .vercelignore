@@ -1,0 +1,18 @@
+# Not needed by the running app on Vercel (and secrets must never be uploaded)
+.env
+.env.*
+!.env.example
+tests/
+design/
+docker/
+Dockerfile
+docker-compose.yml
+.dockerignore
+*.docx
+*.md
+!README.md
+.pytest_cache/
+__pycache__/
+*.pyc
+.venv/
+venv/

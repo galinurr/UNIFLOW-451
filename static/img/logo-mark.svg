@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" role="img" aria-label="UniFlow">
+  <rect width="40" height="40" rx="10" fill="#8954D8"/>
+  <path d="M11.5 8.5h12L31 16v13.5a2 2 0 0 1-2 2H11.5a2 2 0 0 1-2-2v-19a2 2 0 0 1 2-2z" fill="#fff"/>
+  <path d="M23.5 8.5V14a2 2 0 0 0 2 2H31z" fill="#D9C6F5"/>
+  <path d="M14.5 14v7a5 5 0 0 0 10 0v-1.5" fill="none" stroke="#8954D8" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="24.5" cy="16.4" r="1.8" fill="#8954D8"/>
+</svg>

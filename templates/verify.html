@@ -1,0 +1,36 @@
+{% extends "auth_base.html" %}
+{% block title %}{{ _("Confirm your email") }}{% endblock %}
+{% block switch %}<a href="{{ url_for('auth.register_page') }}">{{ _("Use a different email") }}</a>{% endblock %}
+{% block auth %}
+    <div class="step-dots" aria-label="{{ _('Step 2 of 2') }}"><i></i><i></i></div>
+    <h1>{{ _("Confirm your email") }}</h1>
+    <p class="auth-sub" id="verify-sub">
+      {% if email %}{{ _("We sent a 6-digit code to <b>%(email)s</b>. Check your inbox and the Spam folder.", email=email) }}
+      {% else %}{{ _("Enter the email you registered with and the 6-digit code we sent to it.") }}{% endif %}
+    </p>
+
+    <form id="verify-form" novalidate data-resend="{{ resend_seconds }}">
+      <label class="field" {% if email %}hidden{% endif %}>
+        <span>{{ _("Email") }}</span>
+        <input type="email" id="email" name="email" value="{{ email }}" required autocomplete="email">
+      </label>
+      <label class="field">
+        <span>{{ _("Verification code") }}</span>
+        <input type="text" id="code" name="code" class="code-input" inputmode="numeric" autocomplete="one-time-code"
+               maxlength="7" placeholder="••••••" required>
+      </label>
+
+      <div class="msg" id="msg" role="alert"></div>
+
+      <button type="submit" class="btn auth-btn">{{ _("Confirm email") }}</button>
+    </form>
+
+    <div class="resend-row">
+      <span>{{ _("Didn’t get the code?") }}</span>
+      <button type="button" class="linkbtn" id="resend-btn">{{ _("Send a new code") }}</button>
+    </div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='auth.js') }}"></script>
+<script>initVerifyForm();</script>
+{% endblock %}

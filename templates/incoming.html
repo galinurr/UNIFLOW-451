@@ -1,0 +1,175 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon, role_label with context %}
+{% block title %}{{ req.display_number }}{% endblock %}
+
+{% block main %}
+{% set actions = {
+  'in_review': ('↻', _('Start review'), _('You are working on it. The student sees “Under review”.')),
+  'needs_info': ('!', _('Ask for information'), _('The student answers within 5 working days; your deadline stops until then.')),
+  'approved': ('✓', _('Approve'), _('Final. Tell the student what happens next, e.g. where to pick up the document.')),
+  'rejected': ('×', _('Reject'), _('Final. Write the reason: the student sees it.')),
+} %}
+{% set office_name = tr(req.department.name) if req.department else _('the office') %}
+<a class="back-link" href="{{ url_for('.inbox') }}">{{ icon('back', 16) }} {{ _("Incoming requests") }}</a>
+<div class="ic-head">
+  <div>
+    <h1>{{ tr(req.form_title) }} <span class="muted" style="font-weight:500">{{ req.display_number }}</span></h1>
+    <div class="meta">
+      <span class="tag status-tag st-{{ req.status.value }}">{{ tr(labels[req.status]) }}</span>
+      <span>{{ tr(req.department.name) if req.department else _('Unassigned') }}</span>
+      <span>{{ _("Submitted %(date)s", date=req.submitted_at.strftime('%d.%m.%Y %H:%M')) }}</span>
+      <span>{% if req.assignee %}{{ _("Handled by <b>%(name)s</b>", name=_('you') if req.assigned_to_id == user.id else req.assignee.full_name) }}{% elif open_request %}{{ _("Not taken yet") }}{% endif %}</span>
+    </div>
+  </div>
+</div>
+{% for message in get_flashed_messages() %}<p class="msg show info" role="status">{{ message }}</p>{% endfor %}
+{% if read_only %}
+<p class="msg show warn readonly-note" role="note">{{ icon('lock', 16) }} <span>{{ _("<b>Read-only for the Advising Desk.</b> This request is handled by: %(office)s. You see what you need to answer the student and to fix the routing; the decision and the student's files stay with the office.", office=office_name) }}</span></p>
+{% elif covering %}
+<p class="msg show info" role="note">{{ _("Nobody from this office (%(office)s) uses UniFlow yet, so the Advising Desk covers its requests. Once a colleague from that office is added, the request is theirs.", office=office_name) }}</p>
+{% endif %}
+
+<div class="ic-grid">
+ <div class="ic-main">
+  <section class="ic-card">
+    <h3>{{ _("Student") }}</h3>
+    <div class="ic-person">
+      <span class="avatar">{{ sender.full_name[:1] }}</span>
+      <div><b>{{ sender.full_name }}</b><small>{{ sender.email }}{% if sender.phone and can_act %} · {{ sender.phone }}{% endif %}</small></div>
+    </div>
+    <dl class="ic-facts">
+      {% if sender.student_id %}<div><dt>{{ _("Student ID") }}</dt><dd>{{ sender.student_id }}</dd></div>{% endif %}
+      <div><dt>{{ _("Faculty") }}</dt><dd>{{ tr(req.faculty or sender.faculty) or '—' }}</dd></div>
+      {% if sender.program %}<div><dt>{{ _("Program") }}</dt><dd>{{ sender.program }}{% if sender.year_of_study %}, {{ _("year %(year)s", year=sender.year_of_study) }}{% endif %}</dd></div>{% endif %}
+      <div><dt>{{ _("Role") }}</dt><dd>{{ role_label(sender) }}</dd></div>
+    </dl>
+    {% if req.comment %}<div class="ic-quote"><small>{{ _("Comment from the student") }}</small>{{ req.comment }}</div>{% endif %}
+  </section>
+
+  {% if req.routing_reason %}
+  <section class="ic-card">
+    <h3>{{ _("Why it came to this office") }}</h3>
+    <p>{{ _("Routing: %(reason)s", reason=routing_reason(req.routing_reason, staff=True)) }}</p>
+    <div class="meta">
+      {% if req.routing_confidence %}<span class="conf {{ req.routing_confidence }}">{{ _("confidence: <b>%(level)s</b>", level=tr(req.routing_confidence)) }}</span>{% endif %}
+      {% if req.faculty %}<span>{{ _("faculty: %(faculty)s", faculty=tr(req.faculty)) }}</span>{% endif %}
+    </div>
+    {% if req.routing_confidence == 'low' %}<p class="hint">{{ _("Low confidence: check that this request is for your office.") }}</p>{% endif %}
+  </section>
+  {% endif %}
+
+  <section class="ic-card">
+    <h3>{{ _("Form check") }}</h3>
+    {% set check = req.check_summary %}
+    {% if check %}
+      <p class="check-ok">{{ _("Every required line of the form was filled in when the student submitted it.") }}</p>
+      {% for w in check.warnings or [] %}<p class="check-warn">{{ check_warning(w) }}</p>{% endfor %}
+      {% if check.fields and read_only %}<p class="hint">{{ _("The filled-in lines are visible to the office handling the request.") }}</p>
+      {% elif check.fields %}
+      <dl class="ic-fields">{% for label, value in check.fields.items() %}<div><dt>{{ tr(label) }}</dt><dd>{{ value or '—' }}</dd></div>{% endfor %}</dl>
+      {% elif not check.readable %}<p class="hint">{{ _("The form is a scan or photo: open it and check the lines yourself.") }}</p>{% endif %}
+    {% else %}<p class="hint">{{ _("No check result was saved for this request (submitted before the check was stored).") }}</p>{% endif %}
+  </section>
+
+  <section class="ic-card">
+    <h3>{{ _("Attachments") }} <small class="muted">{{ req.attachments|length }}</small></h3>
+    {% if read_only %}<p class="hint">{{ _("Files are opened only by the office handling the request.") }}</p>{% else %}
+    <div class="att-list">
+    {% for file in req.attachments %}
+      <a class="att" href="{{ url_for('requests.download_attachment', req_id=req.id, att_id=file.id) }}">
+        <span class="att-label">{{ attachment_label(file.label) }}</span>
+        <span>{{ file.original_filename }}</span>
+        <span class="muted">{{ _("%(file_ext)s · %(value)s KB", file_ext=file.file_ext|upper, value=((file.size_bytes or 0) / 1024)|round|int) }}</span>
+      </a>
+    {% endfor %}
+    </div>{% endif %}
+  </section>
+
+  <section class="ic-card">
+    <h3>{{ _("Status history") }}</h3>
+    <ol class="ic-timeline">{% for event in req.history %}
+      <li class="ev-{{ event.event }} st-{{ event.new_status.value }}">
+        <b>{{ tr(event_labels.get(event.event) or labels[event.new_status]) }}</b>
+        <time>{{ event.created_at.strftime('%d.%m.%Y %H:%M') }}</time>
+        {% if event.note %}<p>{{ history_note(event.note) }}</p>{% endif %}
+      </li>{% endfor %}
+    </ol>
+  </section>
+ </div>
+
+ <div class="ic-side">
+  <section class="ic-card deadline-card {% if due and due.overdue %}over{% elif due and due.soon %}soon{% endif %}">
+    <h3>{{ _("Deadline") }}</h3>
+    {% if due %}<p class="big">{{ due.date_text }}</p><p>{{ due.text }}</p>
+      {% if processing_days %}<p class="hint">{{ _("This form: %(processing_days)s working days to answer.", processing_days=processing_days) }}</p>{% endif %}
+    {% elif reply_by %}<p class="big">{{ reply_by.date_text }}</p><p>{{ _("Waiting for the student: %(text)s.", text=reply_by.text|lower) }}</p>
+      <p class="hint">{{ _("Your deadline stops until the student answers.") }}</p>
+    {% else %}<p>{{ _("No deadline: the request is finished.") }}</p>{% endif %}
+  </section>
+
+  {% if can_act and open_request %}
+  <section class="ic-card">
+    <h3>{{ _("Who handles it") }}</h3>
+    {% if req.assigned_to_id == user.id %}<p>{{ _("You handle this request.") }}</p>
+    {% elif req.assignee %}<p>{{ _("<b>%(name)s</b> handles this request.", name=req.assignee.full_name) }}</p>
+    {% else %}<p>{{ _("Nobody has taken this request yet.") }}</p>{% endif %}
+    <form method="post" class="decision-form">
+      <input type="hidden" name="token" value="{{ session.workflow_token }}">
+      {% if req.assigned_to_id != user.id %}<input type="hidden" name="action" value="take"><button class="btn sec">{{ _("Take it") }}</button>
+      {% else %}<input type="hidden" name="action" value="release"><button class="btn ghost">{{ _("Give back to the office queue") }}</button>{% endif %}
+    </form>
+    {% if colleagues %}<p class="hint">{{ _("In this office:") }} {% for c in colleagues %}{{ c.full_name }}{% if c.job_title %} ({{ c.job_title }}){% endif %}{{ ', ' if not loop.last }}{% endfor %}.</p>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if transitions %}
+  <section class="ic-card">
+    <h3>{{ _("Update status") }}</h3>
+    <form method="post" class="decision-form">
+      <input type="hidden" name="token" value="{{ session.workflow_token }}">
+      <input type="hidden" name="action" value="status">
+      <div class="decision-list" role="radiogroup" aria-label="{{ _('New status') }}">
+      {% for s in labels if s in transitions and s.value in actions %}{% set a = actions[s.value] %}
+        <label class="decision d-{{ s.value }}"><input type="radio" name="status" value="{{ s.value }}" required>
+          <span class="ico">{{ a[0] }}</span><span><b>{{ a[1] }}</b><small>{{ a[2] }}</small></span></label>
+      {% endfor %}
+      </div>
+      <label class="req-lab" for="note">{{ _("Message to student (required when you ask for more information or reject)") }}</label>
+      <textarea id="note" name="note" class="f area" rows="3" maxlength="1000" placeholder="{{ _('The student sees this message') }}"></textarea>
+      <button class="btn">{{ _("Update status") }}</button>
+    </form>
+  </section>
+  {% endif %}
+
+  {% if read_only and desk and open_request %}
+  <section class="ic-card">
+    <h3>{{ _("Remind the office") }}</h3>
+    <p class="hint">{{ _("The student asked about this request, or it is close to its deadline? The office (%(office)s) gets a notification. Once a day.", office=office_name) }}</p>
+    <form method="post" class="decision-form">
+      <input type="hidden" name="token" value="{{ session.workflow_token }}">
+      <input type="hidden" name="action" value="remind">
+      <label class="req-lab">{{ _("Note for the office (optional)") }}<textarea name="note" class="f area" rows="2" maxlength="1000" placeholder="{{ _('e.g. The student came to the desk today') }}"></textarea></label>
+      <button class="btn sec">{{ _("Send reminder") }}</button>
+    </form>
+  </section>
+  {% endif %}
+
+  {% if departments and open_request %}
+  <section class="ic-card">
+    {% if desk %}<h3>{{ _("Forward to another office") }}</h3>
+    <p class="hint">{{ _("Use this when the request was routed to the wrong office. The student is told where it went; the status does not change.") }}</p>
+    {% else %}<h3>{{ _("Not for your office?") }}</h3>
+    <p class="hint">{{ _("Send it back to the Advising Desk and say why: they will forward it to the right office. The student is told; the status does not change.") }}</p>{% endif %}
+    <form method="post" class="decision-form">
+      <input type="hidden" name="token" value="{{ session.workflow_token }}">
+      <input type="hidden" name="action" value="forward">
+      <label class="req-lab">{{ _("Office") }}<select name="department" class="f" required>{% if desk %}<option value="">{{ _("Choose office") }}</option>{% endif %}
+      {% for d in departments %}<option value="{{ d.code }}">{{ tr(d.name) }}</option>{% endfor %}</select></label>
+      <label class="req-lab">{{ _("Note for the office (optional)") }}<textarea name="note" class="f area" rows="2" maxlength="1000"></textarea></label>
+      <button class="btn sec">{% if desk %}{{ _("Forward") }}{% else %}{{ _("Return to the Advising Desk") }}{% endif %}</button>
+    </form>
+  </section>
+  {% endif %}
+ </div>
+</div>
+{% endblock %}

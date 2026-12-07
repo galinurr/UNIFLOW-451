@@ -1,0 +1,6 @@
+{#- Language switcher: English / Russian / Kazakh (uniflow/i18n.py). -#}
+<nav class="lang-switch" aria-label="{{ _('Language') }}">
+  {%- for code, name in languages.items() %}
+  <a href="{{ url_for('i18n.set_language', code=code, next=request.full_path if request.query_string else request.path) }}" lang="{{ code }}" hreflang="{{ code }}" title="{{ name }}"{% if code == current_lang %} class="on" aria-current="true"{% endif %}>{{ language_short[code] }}</a>
+  {%- endfor %}
+</nav>

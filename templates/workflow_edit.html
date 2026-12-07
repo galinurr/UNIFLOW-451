@@ -1,0 +1,25 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}{{ _("Routing rule") }}{% endblock %}
+{% block main %}
+<a class="back-link" href="{{ url_for('.workflows') }}">{{ icon('back', 16) }} {{ _("Document workflows") }}</a>
+<div class="page-head"><div><h1>{{ values.name if editing else _('Add routing rule') }}</h1></div></div>
+{% if message %}<p class="msg show err" role="alert">{{ message }}</p>{% endif %}
+<section class="panel" style="max-width:640px">
+<form method="post" class="workflow-form">
+<input type="hidden" name="token" value="{{ session.workflow_token }}">
+{% if not editing %}<label>{{ _("Rule name") }}<input class="f" required maxlength="120" name="name" value="{{ values.name }}"></label>{% endif %}
+<label>{{ _("Department") }}<select class="f" name="department" required><option value="">{{ _("Choose department") }}</option>
+<option value="{{ student_dean }}" {% if values.department == student_dean %}selected{% endif %}>{{ tr(student_dean_label) }}</option>
+{% for d in departments %}<option value="{{ d.code }}" {% if values.department == d.code %}selected{% endif %}>{{ tr(d.name) }}</option>{% endfor %}</select></label>
+<label>{{ _("Priority") }}<input class="f" type="number" min="0" max="2147483647" required name="priority" value="{{ values.priority }}"></label>
+<h3>{{ _("Match conditions") }}</h3><p>{{ _("Set at least one condition. All selected conditions apply.") }}</p>
+<label>{{ _("Form") }}<select class="f" name="form_code"><option value="">{{ _("Any form") }}</option>
+{% for f in forms %}<option value="{{ f.code }}" {% if values.form_code == f.code %}selected{% endif %}>{{ f.code }} · {{ tr(f.title) }}</option>{% endfor %}</select></label>
+<label>{{ _("Category") }}<select class="f" name="category"><option value="">{{ _("Any category") }}</option>
+{% for key,label in categories.items() %}<option value="{{ key }}" {% if values.category == key %}selected{% endif %}>{{ tr(label) }}</option>{% endfor %}</select></label>
+<label>{{ _("Any of these keywords (comma-separated)") }}<input class="f" name="keywords" value="{{ values.keywords }}"></label>
+<label><input type="checkbox" name="active" {% if values.active %}checked{% endif %}> {{ _("Active") }}</label>
+<button class="btn">{{ _("Save rule") }}</button></form>
+</section>
+{% endblock %}

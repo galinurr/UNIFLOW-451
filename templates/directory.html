@@ -1,0 +1,38 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}{{ _("Student lookup") }}{% endblock %}
+{% block main %}
+<div class="page-head">
+  <div>
+    <h1>{{ _("Student lookup") }}</h1>
+    <p class="page-sub">{{ _("Find a student or applicant who asks about their paperwork and see where their requests are. Private documents and phone numbers stay with the office handling a request.") }}
+      {% if user.role.value == 'admin' %}{{ _("The full record is under <a class=\"linkbtn\" href=\"%(url)s\">Students</a>.", url=url_for('students.student_list')) }}{% endif %}</p>
+  </div>
+</div>
+<form class="student-search" method="get" role="search">
+  <label class="search-field" style="flex:1;min-width:220px">{{ icon('search', 17) }}<input class="f" name="q" value="{{ q }}" maxlength="80" placeholder="{{ _('Name, email or student ID') }}" aria-label="{{ _('Search students') }}"></label>
+  <select class="f" name="role" aria-label="{{ _('Who') }}" style="max-width:180px">
+    <option value="">{{ _("Students and applicants") }}</option>
+    <option value="student" {% if role == 'student' %}selected{% endif %}>{{ _("Students") }}</option>
+    <option value="applicant" {% if role == 'applicant' %}selected{% endif %}>{{ _("Applicants") }}</option>
+  </select>
+  <button class="btn sec">{{ _("Search") }}</button>
+  {% if q or role %}<a class="btn ghost" href="{{ url_for('support.directory') }}">{{ _("Clear") }}</a>{% endif %}
+</form>
+<div class="student-table dir-table">
+  <div class="student-row student-header"><span>{{ _("Person") }}</span><span>{{ _("Faculty and program") }}</span><span>{{ _("Open requests") }}</span></div>
+  {% for person, open_count in page.items %}
+  <a class="student-row" href="{{ url_for('support.person', person_id=person.id) }}">
+    <span><strong>{{ person.full_name }}{% if not person.is_active %} <span class="tag">{{ _("deactivated") }}</span>{% endif %}</strong>
+      <small>{{ person.email }} · {{ _('Applicant') if person.role.value == 'applicant' else (_('ID %(id)s', id=person.student_id) if person.student_id else _('Student')) }}</small></span>
+    <span>{{ tr(person.faculty) if person.faculty else '—' }}<small>{{ person.program or '' }}{% if person.year_of_study %}, {{ _("year %(year)s", year=person.year_of_study) }}{% endif %}</small></span>
+    <span>{{ open_count }}</span>
+  </a>
+  {% else %}<p class="empty">{% if q %}{{ _("Nobody matches “%(q)s”.", q=q) }}{% else %}{{ _("No students or applicants yet.") }}{% endif %}</p>{% endfor %}
+</div>
+<nav class="student-pages" aria-label="{{ _('Pages') }}">
+  {% if page.has_prev %}<a class="btn sec sm" href="{{ url_for('support.directory', page=page.prev_num, q=q, role=role) }}">{{ _("Previous") }}</a>{% endif %}
+  <span>{{ _("Page %(page)s of %(pages)s", page=page.page, pages=page.pages or 1) }}</span>
+  {% if page.has_next %}<a class="btn sec sm" href="{{ url_for('support.directory', page=page.next_num, q=q, role=role) }}">{{ _("Next") }}</a>{% endif %}
+</nav>
+{% endblock %}

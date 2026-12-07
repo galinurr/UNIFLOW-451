@@ -1,0 +1,43 @@
+{% extends "app_base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}{{ _("Document workflows") }}{% endblock %}
+{% block main %}
+<div class="page-head">
+  <div>
+    <h1>{{ _("Document workflows") }}</h1>
+    <p class="page-sub">{{ _("The first active rule that matches assigns the department; lower priority numbers run first. If a request matches rules of several departments, or none, it goes to the Advising Desk. Changes apply to future submissions.") }}</p>
+  </div>
+  <div class="page-actions"><a class="btn" href="{{ url_for('.edit_rule') }}">{{ icon('plus', 17) }} {{ _("Add rule") }}</a></div>
+</div>
+{% for message in get_flashed_messages() %}<p class="msg show info" role="status">{{ message }}</p>{% endfor %}
+{% if conflicts %}
+<section class="panel routing-conflicts" role="alert">
+  <h3>{{ _("Check these rules") }}</h3>
+  <p class="hint">{{ _("A rule below changes where a form goes, or never applies. Often it is a test rule left from a demo. Switch it off if it is not needed; <code>flask routing-check --deactivate</code> does the same for all of them.") }}</p>
+  <ul>{% for c in conflicts %}
+    <li><span>{% if c.kind == 'overrides' %}{{ _("<b>%(rule)s</b> sends every “%(form)s” request to <b>%(office)s</b> instead of the form's own office, <b>%(own)s</b>.", rule=c.rule.name, form=tr(c.form.title), office=tr(c.rule.target_name), own=tr(c.own.target_name)) }}
+      {% else %}{{ _("<b>%(rule)s</b> never applies to “%(form)s”: the rule “%(own)s” comes first.", rule=c.rule.name, form=tr(c.form.title), own=c.own.name) }}{% endif %}</span>
+      <form method="post" action="{{ url_for('.toggle_rule', rule_id=c.rule.id) }}">
+        <input type="hidden" name="token" value="{{ session.workflow_token }}"><input type="hidden" name="active" value="0">
+        <button class="btn sec sm danger">{{ _("Switch off") }}</button></form></li>
+  {% endfor %}</ul>
+</section>
+{% endif %}
+<div class="workflow-list">
+{% for rule in rules %}<article>
+<div class="prio"><b>{{ rule.priority }}</b>{{ _("priority") }}</div>
+<div>
+<h3><a href="{{ url_for('.edit_rule', rule_id=rule.id) }}">{{ rule.name }}</a></h3>
+<p>{{ _("Routes to %(office)s", office=tr(rule.target_name)) }}</p>
+<div class="conds">{% if rule.form_code %}<span class="tag">{{ _("Form %(form_code)s", form_code=rule.form_code) }}</span>{% endif %}{% if rule.category %}<span class="tag">{{ _("Category: %(category)s", category=category_label(rule.category)) }}</span>{% endif %}{% if rule.keywords %}<span class="tag">{{ _("Keywords: %(keywords)s", keywords=rule.keywords|join(', ')) }}</span>{% endif %}</div>
+</div>
+<div class="rule-side">
+<span class="tag {{ 'ok' if rule.is_active else '' }}">{{ _('Active') if rule.is_active else _('Disabled') }}</span>
+{% if rule.is_default %}<span class="tag">{{ _('Default, edited') if rule.customized else _('Default') }}</span>{% endif %}
+{% if rule.is_default and rule.customized %}<form method="post" action="{{ url_for('.reset_rule', rule_id=rule.id) }}">
+  <input type="hidden" name="token" value="{{ session.workflow_token }}"><button class="btn ghost sm">{{ _("Reset to default") }}</button></form>{% endif %}
+</div>
+</article>
+{% else %}<p class="empty">{{ _("No routing rules yet. Add one to send requests to the right office automatically.") }}</p>{% endfor %}
+</div>
+{% endblock %}
